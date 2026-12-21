@@ -69,6 +69,7 @@ Potalo/
 │   └── ScreenshotScanner.swift    finds screenshots and their size with PhotoKit
 ├── Shared/
 │   └── Components/
+│       ├── AppBackgroundView.swift    gradient screen background
 │       ├── AssetThumbnailView.swift   thumbnail of a library photo
 │       ├── SelectionBarView.swift     floating bar: selected count, size, Delete
 │       ├── LargeTitleHeaderView.swift large title + optional Back / Settings buttons

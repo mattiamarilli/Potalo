@@ -36,12 +36,12 @@ struct LargeTitleHeaderView: View {
     LargeTitleHeaderView(title: "Analysis", onSettingsClick: { print("Settings") })
         .padding(.horizontal, 20)
         .frame(maxHeight: .infinity, alignment: .top)
-        .background(Color(.systemGroupedBackground))
+        .background { AppBackgroundView() }
 }
 
 #Preview("Back") {
     LargeTitleHeaderView(title: "Screenshots", onBackClick: { print("Back") })
         .padding(.horizontal, 20)
         .frame(maxHeight: .infinity, alignment: .top)
-        .background(Color(.systemGroupedBackground))
+        .background { AppBackgroundView() }
 }

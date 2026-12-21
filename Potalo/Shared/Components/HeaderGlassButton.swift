@@ -31,5 +31,5 @@ struct HeaderGlassButton: View {
         HeaderGlassButton(title: "Settings", systemImage: "slider.horizontal.3", action: {})
     }
     .padding()
-    .background(Color(.systemGroupedBackground))
+    .background { AppBackgroundView() }
 }

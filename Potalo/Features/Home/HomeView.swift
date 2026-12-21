@@ -25,7 +25,7 @@ struct HomeView: View {
             .padding(.horizontal, 20)
             .padding(.bottom, 20)
         }
-        .background(Color(.systemGroupedBackground))
+        .background { AppBackgroundView() }
         // Still set: pushed screens use it for their back button.
         .navigationTitle("Analysis")
         .toolbarVisibility(.hidden, for: .navigationBar)

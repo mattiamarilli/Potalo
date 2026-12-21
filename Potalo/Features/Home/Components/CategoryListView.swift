@@ -44,7 +44,7 @@ struct CategoryListView: View {
         onCategoryClick: { print("Clicked \($0.title)") }
     )
     .padding()
-    .background(Color(.systemGroupedBackground))
+    .background { AppBackgroundView() }
 }
 
 #Preview("Disabled (analysis in progress)") {
@@ -54,5 +54,5 @@ struct CategoryListView: View {
     )
     .disabled(true)
     .padding()
-    .background(Color(.systemGroupedBackground))
+    .background { AppBackgroundView() }
 }
