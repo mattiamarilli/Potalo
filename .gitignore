@@ -45,3 +45,6 @@ Secrets.xcconfig
 .idea/
 *.swp
 *~
+
+# Code tutor plugin (learning path state)
+.tutor/

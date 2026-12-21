@@ -2,32 +2,43 @@
 //  RootView.swift
 //  Potalo
 //
+//  Created by Mattia Marilli on 14/12/2026.
+//
 
+import Photos
 import SwiftUI
 
-/// Decides what to show at launch: onboarding on first run, then Home.
 struct RootView: View {
-    @AppStorage(StorageKeys.hasCompletedOnboarding) private var hasCompletedOnboarding = false
+    @Environment(\.openURL) private var openURL
+    @State private var photoPermission = PHPhotoLibrary.authorizationStatus(
+        for: .readWrite
+    )
 
-    var body: some View {
-        ZStack {
-            if hasCompletedOnboarding {
-                HomeView()
-                    .transition(.opacity)
-            } else {
-                OnboardingView {
-                    withAnimation { hasCompletedOnboarding = true }
-                }
-                .transition(.opacity)
-            }
+    private func onContinueClick() {
+        Task {
+            photoPermission = await PHPhotoLibrary.requestAuthorization(
+                for: .readWrite
+            )
         }
     }
-}
 
-enum StorageKeys {
-    static let hasCompletedOnboarding = "hasCompletedOnboarding"
-}
+    private func onOpenSettingsClick() {
+        if let url = URL(string: UIApplication.openSettingsURLString) {
+            openURL(url)
+        }
+    }
 
-#Preview {
-    RootView()
+    var body: some View {
+        switch photoPermission {
+        case .notDetermined:
+            WelcomeView(onContinueClick: onContinueClick)
+        case .restricted, .denied:
+            PhotoAccessOffView(onOpenSettingsClick: onOpenSettingsClick)
+        case .authorized, .limited:
+            HomeView(libraryAnalysis: LibraryAnalysis.sampleInProgress)
+        @unknown default:
+            PhotoAccessOffView(onOpenSettingsClick: onOpenSettingsClick)
+        }
+    }
+
 }
