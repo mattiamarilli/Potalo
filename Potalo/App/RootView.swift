@@ -35,7 +35,13 @@ struct RootView: View {
         case .restricted, .denied:
             PhotoAccessOffView(onOpenSettingsClick: onOpenSettingsClick)
         case .authorized, .limited:
-            HomeView(libraryAnalysis: LibraryAnalysis.sampleInProgress)
+            // TODO: replace sample data with the real analysis; open the category screen on click
+            HomeView(
+                libraryAnalysis: .sampleInProgress,
+                onCategoryClick: { _ in },
+                onManagePhotoAccessClick: onOpenSettingsClick,
+                onSettingsClick: {}  // TODO: open the Settings screen
+            )
         @unknown default:
             PhotoAccessOffView(onOpenSettingsClick: onOpenSettingsClick)
         }

@@ -9,8 +9,11 @@ import SwiftUI
 
 struct CategoryRowView: View {
     let analisisCategory: AnalysisCategory
+    // false inside a `.disabled(true)` container: the row can't be opened.
+    @Environment(\.isEnabled) private var isEnabled
+
     var body: some View {
-        HStack {
+        HStack(spacing: 14) {
             RoundedRectangle(cornerRadius: 10, style: .continuous).fill(
                 analisisCategory.type.color
             )
@@ -44,9 +47,11 @@ struct CategoryRowView: View {
                 )
             }
             Spacer()
-            Image(systemName: "chevron.right").foregroundStyle(
-                .tertiary
-            ).fontWeight(.bold)
+            if isEnabled {
+                Image(systemName: "chevron.right").foregroundStyle(
+                    .tertiary
+                ).fontWeight(.bold)
+            }
         }
 
     }

@@ -6,7 +6,7 @@ An iOS app that analyzes your photo library on device and finds **duplicates**, 
 
 - Welcome screen and photo permission request: done
 - "Photo Access Is Off" screen with a link to Settings: done
-- "Analysis" home screen with sample data: in progress
+- "Analysis" home screen with sample data (all 5 states, with previews): done
 - Real analysis with PhotoKit and Vision, deletion, persistence: to do
 
 ## Requirements
@@ -30,18 +30,31 @@ Every screen has a `#Preview`, so you can also view it in the Xcode canvas witho
 ```
 Potalo/
 ├── App/
-│   ├── PotaloApp.swift          entry point (@main)
-│   ├── RootView.swift           picks the screen based on the photo permission
-│   ├── WelcomeView.swift        onboarding
-│   ├── PhotoAccessOffView.swift permission denied
-│   ├── PermissionView.swift     layout shared by Welcome and Access Off
-│   ├── PermissionRowView.swift  row with an icon or a number
-│   ├── HomeView.swift           "Analysis" screen
-│   ├── ProgressCardView.swift   analysis progress card
-│   ├── CategoryRowView.swift    category row (Duplicates, Screenshots…)
-│   ├── LibraryAnalysis.swift    analysis model + sample data
-│   ├── AnalysisStatus.swift     analysis state (in progress, completed, empty)
-│   └── AnalysisCategory.swift   a found category and its type
+│   ├── PotaloApp.swift              entry point (@main)
+│   └── RootView.swift               picks the screen based on the photo permission
+├── Features/
+│   ├── Onboarding/
+│   │   ├── WelcomeView.swift        onboarding
+│   │   ├── PhotoAccessOffView.swift permission denied
+│   │   └── Components/
+│   │       ├── PermissionView.swift     layout shared by Welcome and Access Off
+│   │       └── PermissionRowView.swift  row with an icon or a number
+│   └── Home/
+│       ├── HomeView.swift           "Analysis" screen (all states)
+│       ├── Components/
+│       │   ├── CategoryListView.swift     card that groups the category rows
+│       │   ├── CategoryRowView.swift      category row (Duplicates, Screenshots…)
+│       │   ├── ProgressCardView.swift     analysis progress card
+│       │   ├── RecoverableSpaceView.swift big "4.2 GB" headline
+│       │   └── EmptyLibraryView.swift     home content for an empty library
+│       └── Models/
+│           ├── LibraryAnalysis.swift      analysis model + sample data
+│           ├── AnalysisStatus.swift       analysis state (in progress, completed, empty)
+│           └── AnalysisCategory.swift     a found category and its type
+├── Shared/
+│   └── Components/
+│       ├── LargeTitleHeaderView.swift large title + Settings button
+│       └── EmptyStateCardView.swift   card for "Nothing Found" / "No Photos"
 └── Resources/
     └── Assets.xcassets
 ```
