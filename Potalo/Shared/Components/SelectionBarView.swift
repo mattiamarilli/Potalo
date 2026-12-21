@@ -63,5 +63,5 @@ struct SelectionBarView: View {
         SelectionBarView(selectedCount: 12, selectedBytes: 21_000_000, isDeleting: true, onDeleteClick: {})
         SelectionBarView(selectedCount: 0, selectedBytes: 0, onDeleteClick: {})
     }
-    .background { AppBackgroundView() }
+    .background(Color(.systemGroupedBackground))
 }

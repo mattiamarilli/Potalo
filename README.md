@@ -77,7 +77,6 @@ Potalo/
 │   │   ├── PhotoAsset.swift       one library photo (id, date, size) + samples
 │   │   └── PhotoGroup.swift       photos that belong together, best first + samples
 │   └── Components/
-│       ├── AppBackgroundView.swift    gradient screen background
 │       ├── EntranceModifier.swift     entrance animations (.entrance(.rise/.popIn/…))
 │       ├── PressableButtonStyle.swift button style that shrinks a little while pressed
 │       ├── AssetThumbnailView.swift   thumbnail of a library photo

@@ -29,7 +29,7 @@ struct HomeView: View {
             .padding(.horizontal, 20)
             .padding(.bottom, 20)
         }
-        .background { AppBackgroundView() }
+        .background(Color(.systemGroupedBackground))
         // Still set: pushed screens use it for their back button.
         .navigationTitle("Analysis")
         .toolbarVisibility(.hidden, for: .navigationBar)
@@ -54,9 +54,8 @@ struct HomeView: View {
             )
             .entrance(.rise, delay: 0.18, isVisible: hasAppeared)
             if libraryAnalysis.hasResults {
+                // Open already: their screens update by themselves as the analysis finds more.
                 categoryList
-                    // Results are still changing: categories open once the analysis is complete.
-                    .disabled(true)
                     .entrance(.rise, delay: 0.26, isVisible: hasAppeared)
             } else {
                 EmptyStateCardView(

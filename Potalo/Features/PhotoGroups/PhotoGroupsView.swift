@@ -72,7 +72,7 @@ struct PhotoGroupsView: View {
             .padding(.horizontal, 20)
             .padding(.bottom, 20)
         }
-        .background { AppBackgroundView() }
+        .background(Color(.systemGroupedBackground))
         .overlay {
             if groups.isEmpty {
                 ContentUnavailableView(emptyTitle, systemImage: emptySystemImage)

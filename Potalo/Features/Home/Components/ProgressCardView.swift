@@ -114,7 +114,7 @@ struct ProgressCardView: View {
         progress: 0.62
     )
     .padding()
-    .background { AppBackgroundView() }
+    .background(Color(.systemGroupedBackground))
 }
 
 #Preview("Complete") {
@@ -124,5 +124,5 @@ struct ProgressCardView: View {
         progress: 1
     )
     .padding()
-    .background { AppBackgroundView() }
+    .background(Color(.systemGroupedBackground))
 }

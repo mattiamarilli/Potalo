@@ -69,7 +69,7 @@ struct ScreenshotsView: View {
             .padding(.horizontal, 20)
             .padding(.bottom, 20)
         }
-        .background { AppBackgroundView() }
+        .background(Color(.systemGroupedBackground))
         .overlay {
             if screenshots.isEmpty {
                 ContentUnavailableView("No Screenshots", systemImage: "iphone")

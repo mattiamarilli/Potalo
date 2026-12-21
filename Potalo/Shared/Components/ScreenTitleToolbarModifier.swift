@@ -46,7 +46,7 @@ extension View {
                             .padding()
                     }
                 }
-                .background { AppBackgroundView() }
+                .background(Color(.systemGroupedBackground))
                 .screenTitleToolbar("Similar Photos")
             }
     }

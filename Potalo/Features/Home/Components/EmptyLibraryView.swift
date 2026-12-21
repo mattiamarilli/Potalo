@@ -34,5 +34,5 @@ struct EmptyLibraryView: View {
 #Preview {
     EmptyLibraryView(onManagePhotoAccessClick: { print("Manage Photo Access") })
         .padding()
-        .background { AppBackgroundView() }
+        .background(Color(.systemGroupedBackground))
 }

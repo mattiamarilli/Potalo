@@ -33,5 +33,5 @@ struct EmptyStateCardView: View {
         description: "Results appear here as they’re found. The first scan takes a while."
     )
     .padding()
-    .background { AppBackgroundView() }
+    .background(Color(.systemGroupedBackground))
 }

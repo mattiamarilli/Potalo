@@ -38,5 +38,5 @@ struct LargeTitleHeaderView: View {
     LargeTitleHeaderView(title: "Analysis", onSettingsClick: { print("Settings") })
         .padding(.horizontal, 20)
         .frame(maxHeight: .infinity, alignment: .top)
-        .background { AppBackgroundView() }
+        .background(Color(.systemGroupedBackground))
 }
