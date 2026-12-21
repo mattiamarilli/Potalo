@@ -79,7 +79,8 @@ struct RootView: View {
             let isCategoryEmpty = switch category {
             case .screenshots: analyzer.screenshots.isEmpty
             case .duplicates: analyzer.duplicateGroups.isEmpty
-            case .similarPhotos, .badShots: true
+            case .similarPhotos: analyzer.similarGroups.isEmpty
+            case .badShots: true
             }
             if isCategoryEmpty {
                 navigationPath.removeAll()
@@ -93,8 +94,11 @@ struct RootView: View {
     private func categoryScreen(for category: CategoryType) -> some View {
         switch category {
         case .duplicates:
-            DuplicatesView(
+            PhotoGroupsView(
+                title: category.title,
                 groups: analyzer.duplicateGroups,
+                emptyTitle: "No Duplicates",
+                emptySystemImage: "square.on.square",
                 onDeleteClick: { await deletePhotos($0, from: .duplicates) }
             )
         case .screenshots:
@@ -102,8 +106,16 @@ struct RootView: View {
                 screenshots: analyzer.screenshots,
                 onDeleteClick: { await deletePhotos($0, from: .screenshots) }
             )
-        case .similarPhotos, .badShots:
-            // Hidden from the Home until they are implemented.
+        case .similarPhotos:
+            PhotoGroupsView(
+                title: category.title,
+                groups: analyzer.similarGroups,
+                emptyTitle: "No Similar Photos",
+                emptySystemImage: "square.stack",
+                onDeleteClick: { await deletePhotos($0, from: .similarPhotos) }
+            )
+        case .badShots:
+            // Hidden from the Home until it is implemented.
             ContentUnavailableView(category.title, systemImage: "hammer")
         }
     }

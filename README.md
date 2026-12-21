@@ -11,7 +11,8 @@ An iOS app that analyzes your photo library on device and finds **duplicates**, 
 - Screenshots screen: grid by month with selection, Delete (to Recently Deleted): done
 - Results stay in sync when photos change in other apps: done
 - Duplicates: exact copies (same file, SHA-256), oldest marked Keep, deletable: done
-- Similar Photos, Bad Shots (hidden until implemented), persistence: to do
+- Similar Photos: same scene shot in sequence (Vision feature print), best shot by Vision's aesthetics score: done
+- Bad Shots (hidden until implemented), persistence: to do
 
 ## Requirements
 
@@ -55,10 +56,8 @@ Potalo/
 │   │       ├── LibraryAnalysis.swift      analysis model + sample data for previews
 │   │       ├── AnalysisStatus.swift       analysis state (in progress, completed, empty)
 │   │       └── AnalysisCategory.swift     a found category and its type
-│   ├── Duplicates/
-│   │   ├── DuplicatesView.swift       groups of duplicates, best shot marked Keep
-│   │   └── Models/
-│   │       └── DuplicateGroup.swift   copies of one shot, best first + samples
+│   ├── PhotoGroups/
+│   │   └── PhotoGroupsView.swift      groups of photos (Duplicates, Similar Photos), best marked Keep
 │   └── Screenshots/
 │       ├── ScreenshotsView.swift      grid of screenshots by month, with selection
 │       └── Models/
@@ -66,13 +65,15 @@ Potalo/
 ├── Services/
 │   ├── LibraryAnalyzer.swift      runs the analysis, publishes LibraryAnalysis (@Observable)
 │   ├── DuplicateScanner.swift     finds exact copies: same file size, then SHA-256
+│   ├── SimilarPhotoScanner.swift  finds similar shots with Vision (feature print + aesthetics)
 │   ├── PhotoAsset+PhotoKit.swift  builds a PhotoAsset from a PHAsset (file size)
 │   ├── PhotoDeleter.swift         deletes photos with PhotoKit
 │   ├── PhotoLibraryChanges.swift  notifies when the photo library changes (AsyncStream)
 │   └── ScreenshotScanner.swift    finds screenshots and their size with PhotoKit
 ├── Shared/
 │   ├── Models/
-│   │   └── PhotoAsset.swift       one library photo (id, date, size) + samples
+│   │   ├── PhotoAsset.swift       one library photo (id, date, size) + samples
+│   │   └── PhotoGroup.swift       photos that belong together, best first + samples
 │   └── Components/
 │       ├── AppBackgroundView.swift    gradient screen background
 │       ├── AssetThumbnailView.swift   thumbnail of a library photo

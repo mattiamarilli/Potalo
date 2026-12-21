@@ -19,11 +19,15 @@ final class LibraryAnalyzer {
     /// The screenshots found, newest first: the Screenshots screen shows these.
     private(set) var screenshots: [PhotoAsset] = []
     /// The groups of duplicates found, newest first: the Duplicates screen shows these.
-    private(set) var duplicateGroups: [DuplicateGroup] = []
+    private(set) var duplicateGroups: [PhotoGroup] = []
+    /// The groups of similar photos found, newest first: the Similar Photos screen shows these.
+    private(set) var similarGroups: [PhotoGroup] = []
 
     /// SHA-256 computed so far: after a library change, files already hashed aren't read again.
     /// `@ObservationIgnored`: no view shows it, so changing it shouldn't redraw anything.
     @ObservationIgnored private var hashes: DuplicateScanner.KnownHashes = [:]
+    /// Vision results computed so far: after a library change only new photos are analysed.
+    @ObservationIgnored private var similarCache = SimilarPhotoScanner.Cache()
     /// A scan is running; if the library changes meanwhile, one more scan runs after it.
     @ObservationIgnored private var isScanning = false
     @ObservationIgnored private var needsAnotherScan = false
@@ -54,6 +58,7 @@ final class LibraryAnalyzer {
 
         screenshots.removeAll { ids.contains($0.id) }
         duplicateGroups = duplicateGroups.compactMap { $0.removing(ids) }
+        similarGroups = similarGroups.compactMap { $0.removing(ids) }
         rebuildCategories()
         if case .completed(let totalCount, _) = analysis.status {
             analysis.status = .completed(totalCount: totalCount - ids.count, lastUpdate: .now)
@@ -83,6 +88,7 @@ final class LibraryAnalyzer {
         guard photoCount > 0 else {
             screenshots = []
             duplicateGroups = []
+            similarGroups = []
             rebuildCategories()
             analysis.status = .emptyLibrary
             return
@@ -93,11 +99,19 @@ final class LibraryAnalyzer {
             analysis.status = .inProgress(analysedCount: 0, totalCount: photoCount)
         }
 
-        // Screenshots are quick: they show up while duplicates are still being searched.
+        // Screenshots and duplicates are quick: they show up first.
         screenshots = await ScreenshotScanner.scan()
         rebuildCategories()
 
-        // Duplicates check every other photo; screenshots count as already checked.
+        let duplicates = await DuplicateScanner.scan(knownHashes: hashes)
+        // A cancelled scan stopped half way: keep the previous results.
+        guard !Task.isCancelled else { return }
+        hashes = duplicates.hashes
+        duplicateGroups = duplicates.groups
+        rebuildCategories()
+
+        // Similar photos are the slow part (Vision looks at every photo): the progress
+        // follows them. Screenshots count as already checked.
         let screenshotCount = screenshots.count
         var onProgress: (@MainActor @Sendable (Int) -> Void)?
         if showsProgress {
@@ -108,16 +122,18 @@ final class LibraryAnalyzer {
                 )
             }
         }
-        let duplicates = await DuplicateScanner.scan(
-            knownHashes: hashes,
+        // The copies in Duplicates are left out: their space is already counted there.
+        let duplicateCopies = Set(duplicateGroups.flatMap { $0.others.map(\.id) })
+        let similar = await SimilarPhotoScanner.scan(
+            excluding: duplicateCopies,
+            cache: similarCache,
             onProgress: onProgress
         )
-        // A cancelled scan stopped half way: keep the previous results.
         guard !Task.isCancelled else { return }
 
         // No `await` between these lines: the UI never sees one without the others.
-        hashes = duplicates.hashes
-        duplicateGroups = duplicates.groups
+        similarCache = similar.cache
+        similarGroups = similar.groups
         rebuildCategories()
         analysis.status = .completed(totalCount: photoCount, lastUpdate: .now)
     }
@@ -145,6 +161,17 @@ final class LibraryAnalyzer {
                     groupCount: nil,
                     dataAmount: screenshots.reduce(0) { $0 + $1.fileSize },
                     previewAssetID: screenshots.first?.id
+                )
+            )
+        }
+        if !similarGroups.isEmpty {
+            categories.append(
+                AnalysisCategory(
+                    type: .similarPhotos,
+                    photoCount: similarGroups.reduce(0) { $0 + $1.photos.count },
+                    groupCount: similarGroups.count,
+                    dataAmount: similarGroups.reduce(0) { $0 + $1.recoverableBytes },
+                    previewAssetID: similarGroups.first?.best.id
                 )
             )
         }
