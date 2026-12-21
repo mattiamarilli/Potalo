@@ -28,7 +28,7 @@ enum CategoryType{
         }
     }
     
-    //TODO: remove when photos preview will be available
+    /// Thumbnail background while the photo loads, or when there is none.
     var color: Color{
         switch self {
         case .duplicates:
@@ -49,4 +49,6 @@ struct AnalysisCategory: Identifiable {
     let photoCount: Int
     let groupCount: Int?
     let dataAmount: Int64
+    /// Photo shown as the row's thumbnail (`nil` in sample data).
+    var previewAssetID: String? = nil
 }

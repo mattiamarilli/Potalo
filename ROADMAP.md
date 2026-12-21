@@ -9,7 +9,7 @@
   _Fatta quando:_ la Welcome è completa e "Continue" porta a una Home segnaposto.
 - [x] **2. Permesso foto**: `async/await` e `Task` · `enum` (con valori associati) e `switch` · `ForEach` e `Identifiable` (anticipato su richiesta)
   _Fatta quando:_ al primo avvio compare l'alert di sistema; se autorizzi vai alla Home, se neghi vedi "Photo Access Is Off".
-- [ ] **3. Home "Analysis" con dati finti**: model e computed property · formattazione di numeri e byte (`.formatted`)
+- [x] **3. Home "Analysis" con dati finti**: model e computed property · formattazione di numeri e byte (`.formatted`)
   _Fatta quando:_ la Home mostra i 4 stati (in corso o completata, con o senza risultati), con un `#Preview` per ognuno e dati finti, e il totale "X GB" è calcolato dalle categorie.
 - [ ] **4. Screenshots veri**: `@Observable` (class) · fetch e miniature con PhotoKit
   _Fatta quando:_ la card Screenshots mostra il numero vero dei tuoi screenshot.

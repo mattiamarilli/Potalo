@@ -1,0 +1,112 @@
+//
+//  ScreenshotsView.swift
+//  Potalo
+//
+//  Created by Mattia Marilli on 21/12/2026.
+//
+
+import SwiftUI
+
+/// Grid of all screenshots, by month. Everything starts selected:
+/// tap a screenshot to keep it, then Delete removes the selected ones.
+struct ScreenshotsView: View {
+    let screenshots: [ScreenshotAsset]
+    let onDeleteClick: (Set<ScreenshotAsset.ID>) -> Void
+
+    /// Screenshots the user tapped to keep. Storing the deselected ones (not the selected)
+    /// means "everything selected" needs no setup.
+    @State private var deselectedIDs: Set<ScreenshotAsset.ID> = []
+    /// Closes this screen (goes back to the Home).
+    @Environment(\.dismiss) private var dismiss
+
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 4)
+
+    private var selectedScreenshots: [ScreenshotAsset] {
+        screenshots.filter { !deselectedIDs.contains($0.id) }
+    }
+
+    private var totalBytes: Int64 {
+        screenshots.reduce(0) { $0 + $1.fileSize }
+    }
+
+    var body: some View {
+        let selected = selectedScreenshots
+
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                // In the content, like the Home, so it shares the body's 20 pt padding.
+                LargeTitleHeaderView(title: "Screenshots", onBackClick: { dismiss() })
+
+                Text("^[\(screenshots.count) photo](inflect: true) · \(totalBytes.formatted(.byteCount(style: .file)))")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 4)
+                    .padding(.top, 10)
+
+                // Lazy: only the cells on screen are created, so thousands of screenshots are fine.
+                LazyVGrid(columns: columns, spacing: 6) {
+                    ForEach(ScreenshotMonth.grouping(screenshots)) { month in
+                        Section {
+                            ForEach(month.screenshots) { screenshot in
+                                ScreenshotCellView(
+                                    screenshot: screenshot,
+                                    isSelected: !deselectedIDs.contains(screenshot.id),
+                                    onToggle: { toggle(screenshot.id) }
+                                )
+                            }
+                        } header: {
+                            ScreenshotSectionHeaderView(
+                                title: month.title,
+                                photoCount: month.screenshots.count
+                            )
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 20)
+        }
+        .background(Color(.systemGroupedBackground))
+        .overlay {
+            if screenshots.isEmpty {
+                ContentUnavailableView("No Screenshots", systemImage: "iphone")
+                    .allowsHitTesting(false)  // keeps the Back button tappable
+            }
+        }
+        .navigationTitle("Screenshots")
+        .toolbarVisibility(.hidden, for: .navigationBar)
+        // The bar floats over the grid; the grid can still scroll above it.
+        .safeAreaInset(edge: .bottom) {
+            if !screenshots.isEmpty {
+                SelectionBarView(
+                    selectedCount: selected.count,
+                    selectedBytes: selected.reduce(0) { $0 + $1.fileSize },
+                    onDeleteClick: { onDeleteClick(Set(selected.map(\.id))) }
+                )
+            }
+        }
+    }
+
+    private func toggle(_ id: ScreenshotAsset.ID) {
+        if deselectedIDs.contains(id) {
+            deselectedIDs.remove(id)
+        } else {
+            deselectedIDs.insert(id)
+        }
+    }
+}
+
+#Preview("Screenshots") {
+    NavigationStack {
+        ScreenshotsView(
+            screenshots: ScreenshotAsset.samples,
+            onDeleteClick: { print("Delete \($0.count) screenshots") }
+        )
+    }
+}
+
+#Preview("No screenshots") {
+    NavigationStack {
+        ScreenshotsView(screenshots: [], onDeleteClick: { _ in })
+    }
+}

@@ -14,22 +14,21 @@ struct HomeView: View {
     let onSettingsClick: () -> Void
 
     var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    // The header is part of the content (not the navigation bar),
-                    // so it gets the same 20 pt horizontal padding as the body.
-                    LargeTitleHeaderView(title: "Analysis", onSettingsClick: onSettingsClick)
-                    content
-                }
-                .padding(.horizontal, 20)
-                .padding(.bottom, 20)
+        // The NavigationStack is in RootView, which decides what each category opens.
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) {
+                // The header is part of the content (not the navigation bar),
+                // so it gets the same 20 pt horizontal padding as the body.
+                LargeTitleHeaderView(title: "Analysis", onSettingsClick: onSettingsClick)
+                content
             }
-            .background(Color(.systemGroupedBackground))
-            // Still set, so screens pushed later get "Analysis" as their back button.
-            .navigationTitle("Analysis")
-            .toolbarVisibility(.hidden, for: .navigationBar)
+            .padding(.horizontal, 20)
+            .padding(.bottom, 20)
         }
+        .background(Color(.systemGroupedBackground))
+        // Still set: pushed screens use it for their back button.
+        .navigationTitle("Analysis")
+        .toolbarVisibility(.hidden, for: .navigationBar)
     }
 
     @ViewBuilder
@@ -93,46 +92,56 @@ struct HomeView: View {
 }
 
 #Preview("2a · Analyzing · results") {
-    HomeView(
-        libraryAnalysis: .sampleInProgress,
-        onCategoryClick: { print("Clicked \($0.title)") },
-        onManagePhotoAccessClick: {},
-        onSettingsClick: {}
-    )
+    NavigationStack {
+        HomeView(
+            libraryAnalysis: .sampleInProgress,
+            onCategoryClick: { print("Clicked \($0.title)") },
+            onManagePhotoAccessClick: {},
+            onSettingsClick: {}
+        )
+    }
 }
 
 #Preview("2b · Analyzing · nothing found yet") {
-    HomeView(
-        libraryAnalysis: .sampleInProgressNothingFound,
-        onCategoryClick: { _ in },
-        onManagePhotoAccessClick: {},
-        onSettingsClick: {}
-    )
+    NavigationStack {
+        HomeView(
+            libraryAnalysis: .sampleInProgressNothingFound,
+            onCategoryClick: { _ in },
+            onManagePhotoAccessClick: {},
+            onSettingsClick: {}
+        )
+    }
 }
 
 #Preview("2c · Complete · results") {
-    HomeView(
-        libraryAnalysis: .sampleCompleted,
-        onCategoryClick: { print("Clicked \($0.title)") },
-        onManagePhotoAccessClick: {},
-        onSettingsClick: {}
-    )
+    NavigationStack {
+        HomeView(
+            libraryAnalysis: .sampleCompleted,
+            onCategoryClick: { print("Clicked \($0.title)") },
+            onManagePhotoAccessClick: {},
+            onSettingsClick: {}
+        )
+    }
 }
 
 #Preview("2d · Complete · nothing found") {
-    HomeView(
-        libraryAnalysis: .sampleCompletedNothingFound,
-        onCategoryClick: { _ in },
-        onManagePhotoAccessClick: {},
-        onSettingsClick: {}
-    )
+    NavigationStack {
+        HomeView(
+            libraryAnalysis: .sampleCompletedNothingFound,
+            onCategoryClick: { _ in },
+            onManagePhotoAccessClick: {},
+            onSettingsClick: {}
+        )
+    }
 }
 
 #Preview("2e · Empty library") {
-    HomeView(
-        libraryAnalysis: .sampleEmptyLibrary,
-        onCategoryClick: { _ in },
-        onManagePhotoAccessClick: { print("Manage Photo Access") },
-        onSettingsClick: {}
-    )
+    NavigationStack {
+        HomeView(
+            libraryAnalysis: .sampleEmptyLibrary,
+            onCategoryClick: { _ in },
+            onManagePhotoAccessClick: { print("Manage Photo Access") },
+            onSettingsClick: {}
+        )
+    }
 }

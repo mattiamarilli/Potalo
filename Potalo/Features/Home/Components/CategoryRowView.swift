@@ -14,8 +14,9 @@ struct CategoryRowView: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            RoundedRectangle(cornerRadius: 10, style: .continuous).fill(
-                analisisCategory.type.color
+            AssetThumbnailView(
+                assetID: analisisCategory.previewAssetID,
+                fallbackColor: analisisCategory.type.color
             )
             .frame(width: 56, height: 56)
             VStack(alignment: .leading, spacing: 0) {

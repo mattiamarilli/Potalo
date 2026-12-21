@@ -7,32 +7,40 @@
 
 import SwiftUI
 
-/// Large title with a round glass Settings button on the same row.
+/// Large title with optional round glass buttons on the same row:
+/// Back on the left, Settings on the right.
 /// It lives inside the page content, so it shares the body's horizontal padding.
 struct LargeTitleHeaderView: View {
     let title: String
-    let onSettingsClick: () -> Void
+    var onBackClick: (() -> Void)? = nil
+    var onSettingsClick: (() -> Void)? = nil
 
     var body: some View {
-        HStack {
+        HStack(spacing: 12) {
+            if let onBackClick {
+                HeaderGlassButton(title: "Back", systemImage: "chevron.left", action: onBackClick)
+            }
             Text(title)
                 .font(.largeTitle)
                 .fontWeight(.bold)
                 .accessibilityAddTraits(.isHeader)
             Spacer()
-            Button("Settings", systemImage: "slider.horizontal.3", action: onSettingsClick)
-                .labelStyle(.iconOnly)
-                .font(.title3)
-                .foregroundStyle(.primary)
-                .buttonStyle(.glass)
-                .buttonBorderShape(.circle)
-                .controlSize(.large)
+            if let onSettingsClick {
+                HeaderGlassButton(title: "Settings", systemImage: "slider.horizontal.3", action: onSettingsClick)
+            }
         }
     }
 }
 
-#Preview {
+#Preview("Settings") {
     LargeTitleHeaderView(title: "Analysis", onSettingsClick: { print("Settings") })
+        .padding(.horizontal, 20)
+        .frame(maxHeight: .infinity, alignment: .top)
+        .background(Color(.systemGroupedBackground))
+}
+
+#Preview("Back") {
+    LargeTitleHeaderView(title: "Screenshots", onBackClick: { print("Back") })
         .padding(.horizontal, 20)
         .frame(maxHeight: .infinity, alignment: .top)
         .background(Color(.systemGroupedBackground))

@@ -8,8 +8,8 @@
 import Foundation
 
 struct LibraryAnalysis {
-    let status: AnalysisStatus
-    let analysisCategories: [AnalysisCategory]
+    var status: AnalysisStatus
+    var analysisCategories: [AnalysisCategory]
 
     var totalBytes: Int64 {
         analysisCategories.reduce(0) { partial, category in

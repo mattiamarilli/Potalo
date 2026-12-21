@@ -6,8 +6,10 @@ An iOS app that analyzes your photo library on device and finds **duplicates**, 
 
 - Welcome screen and photo permission request: done
 - "Photo Access Is Off" screen with a link to Settings: done
-- "Analysis" home screen with sample data (all 5 states, with previews): done
-- Real analysis with PhotoKit and Vision, deletion, persistence: to do
+- "Analysis" home screen (all 5 states, with previews): done
+- Screenshots: real count, size and thumbnail from PhotoKit: done
+- Screenshots screen: grid by month with selection (Delete not wired yet): done
+- Duplicates, Similar Photos, Bad Shots (hidden until implemented), category screens, deletion, persistence: to do
 
 ## Requirements
 
@@ -39,21 +41,35 @@ Potalo/
 │   │   └── Components/
 │   │       ├── PermissionView.swift     layout shared by Welcome and Access Off
 │   │       └── PermissionRowView.swift  row with an icon or a number
-│   └── Home/
-│       ├── HomeView.swift           "Analysis" screen (all states)
+│   ├── Home/
+│   │   ├── HomeView.swift           "Analysis" screen (all states)
+│   │   ├── Components/
+│   │   │   ├── CategoryListView.swift     card that groups the category rows
+│   │   │   ├── CategoryRowView.swift      category row (Duplicates, Screenshots…)
+│   │   │   ├── ProgressCardView.swift     analysis progress card
+│   │   │   ├── RecoverableSpaceView.swift big "4.2 GB" headline
+│   │   │   └── EmptyLibraryView.swift     home content for an empty library
+│   │   └── Models/
+│   │       ├── LibraryAnalysis.swift      analysis model + sample data for previews
+│   │       ├── AnalysisStatus.swift       analysis state (in progress, completed, empty)
+│   │       └── AnalysisCategory.swift     a found category and its type
+│   └── Screenshots/
+│       ├── ScreenshotsView.swift      grid of screenshots by month, with selection
 │       ├── Components/
-│       │   ├── CategoryListView.swift     card that groups the category rows
-│       │   ├── CategoryRowView.swift      category row (Duplicates, Screenshots…)
-│       │   ├── ProgressCardView.swift     analysis progress card
-│       │   ├── RecoverableSpaceView.swift big "4.2 GB" headline
-│       │   └── EmptyLibraryView.swift     home content for an empty library
+│       │   ├── ScreenshotCellView.swift           one selectable screenshot
+│       │   └── ScreenshotSectionHeaderView.swift  month header
 │       └── Models/
-│           ├── LibraryAnalysis.swift      analysis model + sample data
-│           ├── AnalysisStatus.swift       analysis state (in progress, completed, empty)
-│           └── AnalysisCategory.swift     a found category and its type
+│           ├── ScreenshotAsset.swift      one screenshot (id, date, size) + samples
+│           └── ScreenshotMonth.swift      screenshots grouped by month
+├── Services/
+│   ├── LibraryAnalyzer.swift      runs the analysis, publishes LibraryAnalysis (@Observable)
+│   └── ScreenshotScanner.swift    finds screenshots and their size with PhotoKit
 ├── Shared/
 │   └── Components/
-│       ├── LargeTitleHeaderView.swift large title + Settings button
+│       ├── AssetThumbnailView.swift   thumbnail of a library photo
+│       ├── SelectionBarView.swift     floating bar: selected count, size, Delete
+│       ├── LargeTitleHeaderView.swift large title + optional Back / Settings buttons
+│       ├── HeaderGlassButton.swift    round glass icon button of the header
 │       └── EmptyStateCardView.swift   card for "Nothing Found" / "No Photos"
 └── Resources/
     └── Assets.xcassets
