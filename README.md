@@ -43,7 +43,9 @@ Potalo/
 │   │   ├── PhotoAccessOffView.swift permission denied
 │   │   └── Components/
 │   │       ├── PermissionView.swift     layout shared by Welcome and Access Off
-│   │       └── PermissionRowView.swift  row with an icon or a number
+│   │       ├── PermissionRowView.swift  row with an icon or a number
+│   │       ├── PhotoStackIllustrationView.swift  three-photo illustration (animated on Welcome)
+│   │       └── IllustrationPhotoCardView.swift   one drawn photo of the illustration
 │   ├── Home/
 │   │   ├── HomeView.swift           "Analysis" screen (all states)
 │   │   ├── Components/
@@ -76,11 +78,14 @@ Potalo/
 │   │   └── PhotoGroup.swift       photos that belong together, best first + samples
 │   └── Components/
 │       ├── AppBackgroundView.swift    gradient screen background
+│       ├── EntranceModifier.swift     entrance animations (.entrance(.rise/.popIn/…))
+│       ├── PressableButtonStyle.swift button style that shrinks a little while pressed
 │       ├── AssetThumbnailView.swift   thumbnail of a library photo
 │       ├── SelectionBarView.swift     floating bar: selected count, size, Delete
 │       ├── SelectablePhotoCellView.swift  selectable grid cell, optional badge ("Keep")
 │       ├── PhotoGridSectionHeaderView.swift  section header of a results grid
-│       ├── LargeTitleHeaderView.swift large title + optional Back / Settings buttons
+│       ├── LargeTitleHeaderView.swift Home's large title + optional Settings button
+│       ├── ScreenTitleToolbarModifier.swift  Back + title fixed in the navigation bar of pushed screens
 │       ├── HeaderGlassButton.swift    round glass icon button of the header
 │       └── EmptyStateCardView.swift   card for "Nothing Found" / "No Photos"
 └── Resources/

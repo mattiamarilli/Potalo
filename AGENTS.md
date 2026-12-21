@@ -37,3 +37,4 @@ There are no tests yet.
 
 - Don't commit unless asked.
 - Don't add dependencies (SPM, CocoaPods) without asking.
+- Never run or test the app in the iOS Simulator: the user does that. Verify changes with the `xcodebuild` build only.

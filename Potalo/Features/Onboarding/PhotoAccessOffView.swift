@@ -32,7 +32,11 @@ struct PhotoAccessOffView: View {
     let footNote = "When you come back, Potalo picks up where you left off."
 
     var body: some View {
-        PermissionView(onCTAClick: onOpenSettingsClick, title: title, subtitle: subtitle, rows: permissionIstructionRows, callToActionText: callToAction, footNote: footNote)
+        PermissionView(illustration: .locked, onCTAClick: onOpenSettingsClick, title: title, subtitle: subtitle, rows: permissionIstructionRows, callToActionText: callToAction, footNote: footNote)
     }
 
+}
+
+#Preview {
+    PhotoAccessOffView(onOpenSettingsClick: { print("Open Settings") })
 }

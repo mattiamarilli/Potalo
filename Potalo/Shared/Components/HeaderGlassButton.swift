@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-/// Round glass icon button used in `LargeTitleHeaderView` (Back, Settings).
+/// Round glass icon button used in `LargeTitleHeaderView` (Settings).
 /// `title` is not shown, but VoiceOver reads it.
 struct HeaderGlassButton: View {
     let title: String

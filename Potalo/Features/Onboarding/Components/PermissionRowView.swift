@@ -23,15 +23,25 @@ struct PermissionRowView: View {
     let leadingType: PermissionRowLeading
     let headline: String
     let subheadline: String
+    /// `false` hides the icon; when it turns `true` the icon draws its lines,
+    /// after `iconDrawDelay` seconds.
+    var isIconDrawn = true
+    var iconDrawDelay = 0.0
 
     var body: some View {
         
         HStack(alignment: .top, spacing: 20) {
             switch leadingType {
             case .icon(let name):
-                Image(systemName: name).font(
-                    .system(size: 23)
-                ).foregroundStyle(.tint)
+                ZStack {
+                    // Invisible copy: keeps the icon's space while it isn't drawn yet.
+                    icon(name).hidden()
+                    if isIconDrawn {
+                        // Draws the symbol's strokes when it is inserted.
+                        icon(name).transition(.symbolEffect(.drawOn))
+                    }
+                }
+                .animation(.easeOut(duration: 0.8).delay(iconDrawDelay), value: isIconDrawn)
             case .number(let value):
                 Text("\(value)")
                     .font(.system(size: 17))
@@ -51,6 +61,11 @@ struct PermissionRowView: View {
         }
     }
 
+    private func icon(_ name: String) -> some View {
+        Image(systemName: name)
+            .font(.system(size: 23))
+            .foregroundStyle(.tint)
+    }
 }
 
 #Preview {

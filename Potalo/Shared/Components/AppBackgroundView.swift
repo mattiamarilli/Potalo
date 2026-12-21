@@ -8,7 +8,8 @@
 import SwiftUI
 
 /// Screen background: a soft vertical gradient
-/// (blue → lilac → mint → system grey). Use it with `.background { AppBackgroundView() }`.
+/// (blue → lilac → mint → system grey). It doesn't move.
+/// Use it with `.background { AppBackgroundView() }`.
 struct AppBackgroundView: View {
     @Environment(\.colorScheme) private var colorScheme
 

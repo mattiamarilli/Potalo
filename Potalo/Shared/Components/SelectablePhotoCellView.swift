@@ -20,6 +20,8 @@ struct SelectablePhotoCellView: View {
     var accessibilityName = "Photo"
     let onToggle: () -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
     private var accessibilityText: String {
         guard let date = photo.creationDate else { return accessibilityName }
         return "\(accessibilityName), \(date.formatted(date: .abbreviated, time: .shortened))"
@@ -38,6 +40,7 @@ struct SelectablePhotoCellView: View {
                 if isSelected {
                     RoundedRectangle(cornerRadius: 8, style: .continuous)
                         .fill(.white.opacity(0.3))
+                        .transition(.opacity)
                 }
             }
             .overlay(alignment: .bottomTrailing) {
@@ -46,6 +49,9 @@ struct SelectablePhotoCellView: View {
                         .font(.title3)
                         .foregroundStyle(.white, .tint)
                         .background(.white, in: .circle)
+                        // Grows from nothing; the bouncy spring below makes it overshoot
+                        // a little before settling.
+                        .transition(.scale)
                         .padding(5)
                 }
             }
@@ -62,8 +68,10 @@ struct SelectablePhotoCellView: View {
                 }
             }
             .contentShape(.rect)
+            // Animates the veil, the check and the badge when the selection changes.
+            .animation(reduceMotion ? nil : .spring(duration: 0.4, bounce: 0.5), value: isSelected)
         }
-        .buttonStyle(.plain)
+        .buttonStyle(.pressable)
         .accessibilityLabel(accessibilityText)
         .accessibilityValue(badge.map { isSelected ? "" : $0 } ?? "")
         .accessibilityAddTraits(isSelected ? .isSelected : [])

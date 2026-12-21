@@ -13,6 +13,10 @@ struct HomeView: View {
     let onManagePhotoAccessClick: () -> Void
     let onSettingsClick: () -> Void
 
+    /// Entrance: the blocks below the title rise one after the other. Here, not in each
+    /// block, so blocks that change with the analysis status don't animate in again.
+    @State private var hasAppeared = false
+
     var body: some View {
         // The NavigationStack is in RootView, which decides what each category opens.
         ScrollView {
@@ -29,6 +33,7 @@ struct HomeView: View {
         // Still set: pushed screens use it for their back button.
         .navigationTitle("Analysis")
         .toolbarVisibility(.hidden, for: .navigationBar)
+        .onAppear { hasAppeared = true }
     }
 
     @ViewBuilder
@@ -41,20 +46,24 @@ struct HomeView: View {
                     ? "found so far across your library. Nothing is deleted without your confirmation."
                     : "found so far across your library."
             )
+            .entrance(.rise, delay: 0.1, isVisible: hasAppeared)
             ProgressCardView(
                 headline: "Analyzing your library",
                 description: "\(analysedCount.formatted()) of \(totalCount.formatted()) photos · Newest first. Continues while your iPhone is charging.",
                 progress: libraryAnalysis.status.progress ?? 0
             )
+            .entrance(.rise, delay: 0.18, isVisible: hasAppeared)
             if libraryAnalysis.hasResults {
                 categoryList
                     // Results are still changing: categories open once the analysis is complete.
                     .disabled(true)
+                    .entrance(.rise, delay: 0.26, isVisible: hasAppeared)
             } else {
                 EmptyStateCardView(
                     title: "Nothing Found Yet",
                     description: "Results appear here as they’re found. The first scan takes a while."
                 )
+                .entrance(.rise, delay: 0.26, isVisible: hasAppeared)
             }
 
         case .completed(let totalCount, let lastUpdate):
@@ -63,29 +72,35 @@ struct HomeView: View {
                     bytes: libraryAnalysis.totalBytes,
                     caption: "can be recovered. Nothing is deleted without your confirmation."
                 )
+                .entrance(.rise, delay: 0.1, isVisible: hasAppeared)
             }
             ProgressCardView(
                 headline: "Analysis complete",
                 description: "\(totalCount.formatted()) photos analyzed · Updated \(lastUpdate.formatted(.relative(presentation: .named)))",
                 progress: 1
             )
+            .entrance(.rise, delay: 0.18, isVisible: hasAppeared)
             if libraryAnalysis.hasResults {
                 categoryList
+                    .entrance(.rise, delay: 0.26, isVisible: hasAppeared)
             } else {
                 EmptyStateCardView(
                     title: "Nothing Found",
                     description: "No duplicates, screenshots, similar photos or bad shots. New photos are checked automatically."
                 )
+                .entrance(.rise, delay: 0.26, isVisible: hasAppeared)
             }
 
         case .emptyLibrary:
             EmptyLibraryView(onManagePhotoAccessClick: onManagePhotoAccessClick)
+                .entrance(.rise, delay: 0.1, isVisible: hasAppeared)
         }
     }
 
     private var categoryList: some View {
         CategoryListView(
             categories: libraryAnalysis.analysisCategories,
+            hasAppeared: hasAppeared,
             onCategoryClick: onCategoryClick
         )
     }

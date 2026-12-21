@@ -10,11 +10,15 @@ import SwiftUI
 /// The white card that groups the category rows, with separators between them.
 struct CategoryListView: View {
     let categories: [AnalysisCategory]
+    /// `false` hides the rows; when it turns `true` they slide in one after the other.
+    /// Owned by the screen, so the rows don't slide in again when the list is rebuilt.
+    var hasAppeared = true
     let onCategoryClick: (CategoryType) -> Void
 
     var body: some View {
         VStack(spacing: 0) {
-            ForEach(categories) { category in
+            // `enumerated()` gives the position too, to delay each row a bit more.
+            ForEach(Array(categories.enumerated()), id: \.element.id) { index, category in
                 Button {
                     onCategoryClick(category.type)
                 } label: {
@@ -23,7 +27,8 @@ struct CategoryListView: View {
                         .padding(.vertical, 12)
                         .contentShape(.rect)
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(.pressable)
+                .entrance(.slideIn, delay: 0.5 + 0.1 * Double(index), isVisible: hasAppeared)
 
                 if category.id != categories.last?.id {
                     // 16 padding + 56 thumbnail + 14 spacing: aligned with the text.

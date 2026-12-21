@@ -23,7 +23,8 @@ struct PhotoGroupsView: View {
     /// (best photo: not selected; others: selected).
     @State private var toggledIDs: Set<PhotoAsset.ID> = []
     @State private var isDeleting = false
-    @Environment(\.dismiss) private var dismiss
+    /// Entrance: the subtitle and the grid rise one after the other.
+    @State private var hasAppeared = false
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 3)
 
@@ -39,13 +40,12 @@ struct PhotoGroupsView: View {
 
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                LargeTitleHeaderView(title: title, onBackClick: { dismiss() })
-
                 Text("^[\(photoCount) photo](inflect: true) · ^[\(groups.count) group](inflect: true) · best shot picked for you")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 4)
                     .padding(.top, 10)
+                    .entrance(.rise, delay: 0.1, isVisible: hasAppeared)
 
                 LazyVGrid(columns: columns, spacing: 6) {
                     // `enumerated()` gives the position too, for the "Group 1, 2…" titles.
@@ -67,6 +67,7 @@ struct PhotoGroupsView: View {
                         }
                     }
                 }
+                .entrance(.rise, delay: 0.18, isVisible: hasAppeared)
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 20)
@@ -75,11 +76,12 @@ struct PhotoGroupsView: View {
         .overlay {
             if groups.isEmpty {
                 ContentUnavailableView(emptyTitle, systemImage: emptySystemImage)
-                    .allowsHitTesting(false)  // keeps the Back button tappable
+                    .allowsHitTesting(false)  // touches go through to the content
             }
         }
-        .navigationTitle(title)
-        .toolbarVisibility(.hidden, for: .navigationBar)
+        // Back button and title, fixed at the top; swipe from the left edge goes back.
+        .screenTitleToolbar(title)
+        .onAppear { hasAppeared = true }
         .safeAreaInset(edge: .bottom) {
             if !groups.isEmpty {
                 SelectionBarView(

@@ -15,6 +15,9 @@ struct SelectionBarView: View {
     var isDeleting = false
     let onDeleteClick: () -> Void
 
+    /// Entrance: the bar slides up from the bottom.
+    @State private var hasAppeared = false
+
     var body: some View {
         HStack(spacing: 12) {
             VStack(alignment: .leading, spacing: 0) {
@@ -48,6 +51,8 @@ struct SelectionBarView: View {
         .glassEffect(.regular, in: .capsule)
         .padding(.horizontal, 14)
         .padding(.bottom, 8)
+        .entrance(.slideUp, delay: 0.6, isVisible: hasAppeared)
+        .onAppear { hasAppeared = true }
     }
 }
 

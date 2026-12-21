@@ -33,7 +33,11 @@ struct WelcomeView: View {
     
     
     var body: some View {
-        PermissionView(onCTAClick: onContinueClick, title: title, subtitle: subtitle, rows: featureRows, callToActionText: callToAction, footNote: footNote)
+        PermissionView(illustration: .welcome, onCTAClick: onContinueClick, title: title, subtitle: subtitle, rows: featureRows, callToActionText: callToAction, footNote: footNote)
     }
 
+}
+
+#Preview {
+    WelcomeView(onContinueClick: { print("Continue") })
 }

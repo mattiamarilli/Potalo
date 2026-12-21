@@ -18,8 +18,8 @@ struct ScreenshotsView: View {
     /// means "everything selected" needs no setup.
     @State private var deselectedIDs: Set<PhotoAsset.ID> = []
     @State private var isDeleting = false
-    /// Closes this screen (goes back to the Home).
-    @Environment(\.dismiss) private var dismiss
+    /// Entrance: the subtitle and the grid rise one after the other.
+    @State private var hasAppeared = false
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 4)
 
@@ -36,14 +36,12 @@ struct ScreenshotsView: View {
 
         ScrollView {
             VStack(alignment: .leading, spacing: 0) {
-                // In the content, like the Home, so it shares the body's 20 pt padding.
-                LargeTitleHeaderView(title: "Screenshots", onBackClick: { dismiss() })
-
                 Text("^[\(screenshots.count) photo](inflect: true) · \(totalBytes.formatted(.byteCount(style: .file)))")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                     .padding(.horizontal, 4)
                     .padding(.top, 10)
+                    .entrance(.rise, delay: 0.1, isVisible: hasAppeared)
 
                 // Lazy: only the cells on screen are created, so thousands of screenshots are fine.
                 LazyVGrid(columns: columns, spacing: 6) {
@@ -66,6 +64,7 @@ struct ScreenshotsView: View {
                         }
                     }
                 }
+                .entrance(.rise, delay: 0.18, isVisible: hasAppeared)
             }
             .padding(.horizontal, 20)
             .padding(.bottom, 20)
@@ -74,11 +73,12 @@ struct ScreenshotsView: View {
         .overlay {
             if screenshots.isEmpty {
                 ContentUnavailableView("No Screenshots", systemImage: "iphone")
-                    .allowsHitTesting(false)  // keeps the Back button tappable
+                    .allowsHitTesting(false)  // touches go through to the content
             }
         }
-        .navigationTitle("Screenshots")
-        .toolbarVisibility(.hidden, for: .navigationBar)
+        // Back button and title, fixed at the top; swipe from the left edge goes back.
+        .screenTitleToolbar("Screenshots")
+        .onAppear { hasAppeared = true }
         // The bar floats over the grid; the grid can still scroll above it.
         .safeAreaInset(edge: .bottom) {
             if !screenshots.isEmpty {

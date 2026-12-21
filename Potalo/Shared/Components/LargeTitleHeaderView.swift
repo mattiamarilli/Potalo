@@ -7,40 +7,35 @@
 
 import SwiftUI
 
-/// Large title with optional round glass buttons on the same row:
-/// Back on the left, Settings on the right.
+/// Large title of the Home, with an optional round glass Settings button on the same row.
 /// It lives inside the page content, so it shares the body's horizontal padding.
+/// Pushed screens use `.screenTitleToolbar(_:)` instead, which keeps Back on screen.
 struct LargeTitleHeaderView: View {
     let title: String
-    var onBackClick: (() -> Void)? = nil
     var onSettingsClick: (() -> Void)? = nil
+
+    /// Entrance: the title rises, the buttons pop in.
+    @State private var hasAppeared = false
 
     var body: some View {
         HStack(spacing: 12) {
-            if let onBackClick {
-                HeaderGlassButton(title: "Back", systemImage: "chevron.left", action: onBackClick)
-            }
             Text(title)
                 .font(.largeTitle)
                 .fontWeight(.bold)
                 .accessibilityAddTraits(.isHeader)
+                .entrance(.rise, delay: 0.15, isVisible: hasAppeared)
             Spacer()
             if let onSettingsClick {
                 HeaderGlassButton(title: "Settings", systemImage: "slider.horizontal.3", action: onSettingsClick)
+                    .entrance(.popIn, delay: 0.15, isVisible: hasAppeared)
             }
         }
+        .onAppear { hasAppeared = true }
     }
 }
 
-#Preview("Settings") {
+#Preview {
     LargeTitleHeaderView(title: "Analysis", onSettingsClick: { print("Settings") })
-        .padding(.horizontal, 20)
-        .frame(maxHeight: .infinity, alignment: .top)
-        .background { AppBackgroundView() }
-}
-
-#Preview("Back") {
-    LargeTitleHeaderView(title: "Screenshots", onBackClick: { print("Back") })
         .padding(.horizontal, 20)
         .frame(maxHeight: .infinity, alignment: .top)
         .background { AppBackgroundView() }
