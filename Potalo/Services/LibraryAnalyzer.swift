@@ -19,38 +19,74 @@ final class LibraryAnalyzer {
     /// The screenshots found, newest first: the Screenshots screen shows these.
     private(set) var screenshots: [ScreenshotAsset] = []
 
+    /// First analysis: shows "Analyzing your library" while it runs.
     func analyze() async {
         let photoCount = await Self.countLibraryPhotos()
-        guard photoCount > 0 else {
-            screenshots = []
-            analysis.analysisCategories = []
-            analysis.status = .emptyLibrary
-            return
+        if photoCount > 0 {
+            // `analysis` is a struct: changing one property is a write to `analysis`,
+            // so @Observable sees it and the Home redraws.
+            analysis.status = .inProgress(analysedCount: 0, totalCount: photoCount)
+        }
+        await updateResults(photoCount: photoCount)
+    }
+
+    /// Keeps the results in sync with the library, also when photos change in other apps.
+    /// It never returns by itself: it runs until the task that called it is cancelled.
+    func observeLibraryChanges() async {
+        for await _ in PhotoLibraryChanges.stream() {
+            // Changes often come in bursts (e.g. iCloud sync): wait a moment so that
+            // a burst becomes one update instead of many.
+            try? await Task.sleep(for: .milliseconds(500))
+            // Updates quietly, without going back to "Analyzing your library".
+            await updateResults(photoCount: Self.countLibraryPhotos())
+        }
+    }
+
+    /// Scans the library and publishes the results.
+    private func updateResults(photoCount: Int) async {
+        // Only Screenshots for now: the other categories appear once they are implemented.
+        var foundScreenshots: [ScreenshotAsset] = []
+        if photoCount > 0 {
+            foundScreenshots = await ScreenshotScanner.scan()
         }
 
-        // `analysis` is a struct: changing one property is a write to `analysis`,
-        // so @Observable sees it and the Home redraws.
-        analysis.status = .inProgress(analysedCount: 0, totalCount: photoCount)
+        // No `await` between these lines: the UI never sees one without the other.
+        setScreenshots(foundScreenshots)
+        analysis.status = photoCount > 0
+            ? .completed(totalCount: photoCount, lastUpdate: .now)
+            : .emptyLibrary
+    }
 
-        // Only Screenshots for now: the other categories appear once they are implemented.
-        let foundScreenshots = await ScreenshotScanner.scan()
-        var categories: [AnalysisCategory] = []
-        if !foundScreenshots.isEmpty {
-            categories.append(
+    /// Deletes the given screenshots (iOS asks the user to confirm first),
+    /// then updates the results right away, without waiting for the library scan
+    /// that `observeLibraryChanges` runs after any change.
+    /// If the user cancels, nothing changes.
+    func deleteScreenshots(_ ids: Set<ScreenshotAsset.ID>) async throws {
+        let result = try await PhotoDeleter.delete(assetIDs: ids)
+        guard result == .deleted else { return }
+
+        setScreenshots(screenshots.filter { !ids.contains($0.id) })
+        if case .completed(let totalCount, _) = analysis.status {
+            analysis.status = .completed(totalCount: totalCount - ids.count, lastUpdate: .now)
+        }
+    }
+
+    /// Stores the screenshots and rebuilds the Screenshots category from them
+    /// (no category when there are none, so the Home shows "Nothing Found").
+    private func setScreenshots(_ newScreenshots: [ScreenshotAsset]) {
+        screenshots = newScreenshots
+        analysis.analysisCategories.removeAll { $0.type == .screenshots }
+        if !newScreenshots.isEmpty {
+            analysis.analysisCategories.append(
                 AnalysisCategory(
                     type: .screenshots,
-                    photoCount: foundScreenshots.count,
+                    photoCount: newScreenshots.count,
                     groupCount: nil,
-                    dataAmount: foundScreenshots.reduce(0) { $0 + $1.fileSize },
-                    previewAssetID: foundScreenshots.first?.id
+                    dataAmount: newScreenshots.reduce(0) { $0 + $1.fileSize },
+                    previewAssetID: newScreenshots.first?.id
                 )
             )
         }
-
-        // No `await` between these lines: the UI never sees one without the others.
-        screenshots = foundScreenshots
-        analysis.analysisCategories = categories
-        analysis.status = .completed(totalCount: photoCount, lastUpdate: .now)
     }
 
     @concurrent

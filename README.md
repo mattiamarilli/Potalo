@@ -8,8 +8,9 @@ An iOS app that analyzes your photo library on device and finds **duplicates**, 
 - "Photo Access Is Off" screen with a link to Settings: done
 - "Analysis" home screen (all 5 states, with previews): done
 - Screenshots: real count, size and thumbnail from PhotoKit: done
-- Screenshots screen: grid by month with selection (Delete not wired yet): done
-- Duplicates, Similar Photos, Bad Shots (hidden until implemented), category screens, deletion, persistence: to do
+- Screenshots screen: grid by month with selection, Delete (to Recently Deleted): done
+- Results stay in sync when photos change in other apps: done
+- Duplicates, Similar Photos, Bad Shots (hidden until implemented), persistence: to do
 
 ## Requirements
 
@@ -63,6 +64,8 @@ Potalo/
 │           └── ScreenshotMonth.swift      screenshots grouped by month
 ├── Services/
 │   ├── LibraryAnalyzer.swift      runs the analysis, publishes LibraryAnalysis (@Observable)
+│   ├── PhotoDeleter.swift         deletes photos with PhotoKit
+│   ├── PhotoLibraryChanges.swift  notifies when the photo library changes (AsyncStream)
 │   └── ScreenshotScanner.swift    finds screenshots and their size with PhotoKit
 ├── Shared/
 │   └── Components/

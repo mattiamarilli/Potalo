@@ -11,11 +11,13 @@ import SwiftUI
 /// tap a screenshot to keep it, then Delete removes the selected ones.
 struct ScreenshotsView: View {
     let screenshots: [ScreenshotAsset]
-    let onDeleteClick: (Set<ScreenshotAsset.ID>) -> Void
+    /// `async`: the screen waits for it, to show the Delete button as busy meanwhile.
+    let onDeleteClick: (Set<ScreenshotAsset.ID>) async -> Void
 
     /// Screenshots the user tapped to keep. Storing the deselected ones (not the selected)
     /// means "everything selected" needs no setup.
     @State private var deselectedIDs: Set<ScreenshotAsset.ID> = []
+    @State private var isDeleting = false
     /// Closes this screen (goes back to the Home).
     @Environment(\.dismiss) private var dismiss
 
@@ -81,9 +83,20 @@ struct ScreenshotsView: View {
                 SelectionBarView(
                     selectedCount: selected.count,
                     selectedBytes: selected.reduce(0) { $0 + $1.fileSize },
-                    onDeleteClick: { onDeleteClick(Set(selected.map(\.id))) }
+                    isDeleting: isDeleting,
+                    onDeleteClick: { delete(Set(selected.map(\.id))) }
                 )
             }
+        }
+    }
+
+    /// The screenshots the user kept stay deselected, so they can't be deleted by mistake
+    /// with a second tap on Delete.
+    private func delete(_ ids: Set<ScreenshotAsset.ID>) {
+        Task {
+            isDeleting = true
+            await onDeleteClick(ids)
+            isDeleting = false
         }
     }
 
@@ -100,7 +113,10 @@ struct ScreenshotsView: View {
     NavigationStack {
         ScreenshotsView(
             screenshots: ScreenshotAsset.samples,
-            onDeleteClick: { print("Delete \($0.count) screenshots") }
+            onDeleteClick: { ids in
+                print("Delete \(ids.count) screenshots")
+                try? await Task.sleep(for: .seconds(1))
+            }
         )
     }
 }

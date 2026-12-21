@@ -12,6 +12,7 @@ struct RootView: View {
     @Environment(\.openURL) private var openURL
     @State private var analyzer = LibraryAnalyzer()
     @State private var navigationPath: [CategoryType] = []
+    @State private var deleteErrorMessage: String?
     @State private var photoPermission = PHPhotoLibrary.authorizationStatus(
         for: .readWrite
     )
@@ -52,8 +53,33 @@ struct RootView: View {
             // Starts the analysis when access is granted. On the stack, not on HomeView,
             // so it doesn't run again every time you come back from a category.
             .task { await analyzer.analyze() }
+            // Runs while the stack is on screen; SwiftUI cancels it when it goes away,
+            // which stops the observation.
+            .task { await analyzer.observeLibraryChanges() }
+            // Shown when `deleteErrorMessage` is set; dismissing it sets it back to nil.
+            .alert(
+                "Couldn’t Delete Photos",
+                isPresented: Binding(
+                    get: { deleteErrorMessage != nil },
+                    set: { if !$0 { deleteErrorMessage = nil } }
+                ),
+                actions: { Button("OK") {} },
+                message: { Text(deleteErrorMessage ?? "") }
+            )
         @unknown default:
             PhotoAccessOffView(onOpenSettingsClick: onOpenSettingsClick)
+        }
+    }
+
+    private func deleteScreenshots(_ ids: Set<ScreenshotAsset.ID>) async {
+        do {
+            try await analyzer.deleteScreenshots(ids)
+            // Nothing left to show: back to the Home.
+            if analyzer.screenshots.isEmpty {
+                navigationPath.removeAll()
+            }
+        } catch {
+            deleteErrorMessage = error.localizedDescription
         }
     }
 
@@ -63,7 +89,7 @@ struct RootView: View {
         case .screenshots:
             ScreenshotsView(
                 screenshots: analyzer.screenshots,
-                onDeleteClick: { _ in }  // TODO: delete the selected screenshots (milestone 6)
+                onDeleteClick: deleteScreenshots
             )
         case .duplicates, .similarPhotos, .badShots:
             // Hidden from the Home until they are implemented.

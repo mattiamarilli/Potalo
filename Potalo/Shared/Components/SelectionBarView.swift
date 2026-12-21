@@ -12,6 +12,7 @@ import SwiftUI
 struct SelectionBarView: View {
     let selectedCount: Int
     let selectedBytes: Int64
+    var isDeleting = false
     let onDeleteClick: () -> Void
 
     var body: some View {
@@ -25,12 +26,21 @@ struct SelectionBarView: View {
             }
             Spacer()
             // `.destructive` makes the bordered button red.
-            Button("Delete", role: .destructive, action: onDeleteClick)
-                .fontWeight(.semibold)
-                .buttonStyle(.bordered)
-                .buttonBorderShape(.capsule)
-                .controlSize(.large)
-                .disabled(selectedCount == 0)
+            Button(role: .destructive, action: onDeleteClick) {
+                Text("Delete")
+                    // Keeps its width while the spinner is shown on top.
+                    .opacity(isDeleting ? 0 : 1)
+                    .overlay {
+                        if isDeleting {
+                            ProgressView()
+                        }
+                    }
+            }
+            .fontWeight(.semibold)
+            .buttonStyle(.bordered)
+            .buttonBorderShape(.capsule)
+            .controlSize(.large)
+            .disabled(selectedCount == 0 || isDeleting)
         }
         .padding(.leading, 20)
         .padding(.trailing, 8)
@@ -45,6 +55,7 @@ struct SelectionBarView: View {
     VStack {
         Spacer()
         SelectionBarView(selectedCount: 1_204, selectedBytes: 2_100_000_000, onDeleteClick: {})
+        SelectionBarView(selectedCount: 12, selectedBytes: 21_000_000, isDeleting: true, onDeleteClick: {})
         SelectionBarView(selectedCount: 0, selectedBytes: 0, onDeleteClick: {})
     }
     .background(Color(.systemGroupedBackground))
