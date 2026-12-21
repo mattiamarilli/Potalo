@@ -1,0 +1,138 @@
+//
+//  DuplicatesView.swift
+//  Potalo
+//
+//  Created by Mattia Marilli on 21/12/2026.
+//
+
+import SwiftUI
+
+/// Groups of duplicate photos. In each group the best photo is marked "Keep"
+/// and the copies start selected; tap any photo to change that, then Delete.
+struct DuplicatesView: View {
+    let groups: [DuplicateGroup]
+    /// `async`: the screen waits for it, to show the Delete button as busy meanwhile.
+    let onDeleteClick: (Set<PhotoAsset.ID>) async -> Void
+
+    /// Photos the user tapped, i.e. whose selection is the opposite of the default
+    /// (best photo: not selected; copies: selected).
+    @State private var toggledIDs: Set<PhotoAsset.ID> = []
+    @State private var isDeleting = false
+    @Environment(\.dismiss) private var dismiss
+
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 3)
+
+    private var selectedPhotos: [PhotoAsset] {
+        groups.flatMap { group in
+            group.photos.filter { isSelected($0, in: group) }
+        }
+    }
+
+    var body: some View {
+        let selected = selectedPhotos
+
+        ScrollView {
+            VStack(alignment: .leading, spacing: 0) {
+                LargeTitleHeaderView(title: "Duplicates", onBackClick: { dismiss() })
+
+                Text("^[\(groups.count) group](inflect: true) · best shot picked for you")
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    .padding(.horizontal, 4)
+                    .padding(.top, 10)
+
+                LazyVGrid(columns: columns, spacing: 6) {
+                    // `enumerated()` gives the position too, for the "Group 1, 2…" titles.
+                    ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
+                        Section {
+                            ForEach(group.photos) { photo in
+                                SelectablePhotoCellView(
+                                    photo: photo,
+                                    isSelected: isSelected(photo, in: group),
+                                    badge: photo.id == group.best.id ? "Keep" : nil,
+                                    onToggle: { toggle(photo.id) }
+                                )
+                            }
+                        } header: {
+                            PhotoGridSectionHeaderView(
+                                title: "Group \(index + 1)",
+                                detail: detail(for: group)
+                            )
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, 20)
+            .padding(.bottom, 20)
+        }
+        .background { AppBackgroundView() }
+        .overlay {
+            if groups.isEmpty {
+                ContentUnavailableView("No Duplicates", systemImage: "square.on.square")
+                    .allowsHitTesting(false)  // keeps the Back button tappable
+            }
+        }
+        .navigationTitle("Duplicates")
+        .toolbarVisibility(.hidden, for: .navigationBar)
+        .safeAreaInset(edge: .bottom) {
+            if !groups.isEmpty {
+                SelectionBarView(
+                    selectedCount: selected.count,
+                    selectedBytes: selected.reduce(0) { $0 + $1.fileSize },
+                    isDeleting: isDeleting,
+                    onDeleteClick: { delete(Set(selected.map(\.id))) }
+                )
+            }
+        }
+    }
+
+    private func isSelected(_ photo: PhotoAsset, in group: DuplicateGroup) -> Bool {
+        let selectedByDefault = photo.id != group.best.id
+        // `!=` between two Bools is an "exclusive or": a tap flips the default.
+        return selectedByDefault != toggledIDs.contains(photo.id)
+    }
+
+    private func detail(for group: DuplicateGroup) -> LocalizedStringKey {
+        if let date = group.best.creationDate {
+            "^[\(group.photos.count) photo](inflect: true) · \(date.formatted(.dateTime.month(.abbreviated).day()))"
+        } else {
+            "^[\(group.photos.count) photo](inflect: true)"
+        }
+    }
+
+    private func delete(_ ids: Set<PhotoAsset.ID>) {
+        Task {
+            isDeleting = true
+            await onDeleteClick(ids)
+            // Deleted photos are gone; forget the taps on them.
+            toggledIDs.subtract(ids)
+            isDeleting = false
+        }
+    }
+
+    private func toggle(_ id: PhotoAsset.ID) {
+        if toggledIDs.contains(id) {
+            toggledIDs.remove(id)
+        } else {
+            toggledIDs.insert(id)
+        }
+    }
+}
+
+#Preview("Duplicates") {
+    NavigationStack {
+        DuplicatesView(
+            groups: DuplicateGroup.samples,
+            onDeleteClick: { ids in
+                print("Delete \(ids.count) photos")
+                try? await Task.sleep(for: .seconds(1))
+            }
+        )
+    }
+}
+
+#Preview("No duplicates") {
+    NavigationStack {
+        DuplicatesView(groups: [], onDeleteClick: { _ in })
+    }
+}

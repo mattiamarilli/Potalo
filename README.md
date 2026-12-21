@@ -10,7 +10,8 @@ An iOS app that analyzes your photo library on device and finds **duplicates**, 
 - Screenshots: real count, size and thumbnail from PhotoKit: done
 - Screenshots screen: grid by month with selection, Delete (to Recently Deleted): done
 - Results stay in sync when photos change in other apps: done
-- Duplicates, Similar Photos, Bad Shots (hidden until implemented), persistence: to do
+- Duplicates: exact copies (same file, SHA-256), oldest marked Keep, deletable: done
+- Similar Photos, Bad Shots (hidden until implemented), persistence: to do
 
 ## Requirements
 
@@ -54,24 +55,30 @@ Potalo/
 │   │       ├── LibraryAnalysis.swift      analysis model + sample data for previews
 │   │       ├── AnalysisStatus.swift       analysis state (in progress, completed, empty)
 │   │       └── AnalysisCategory.swift     a found category and its type
+│   ├── Duplicates/
+│   │   ├── DuplicatesView.swift       groups of duplicates, best shot marked Keep
+│   │   └── Models/
+│   │       └── DuplicateGroup.swift   copies of one shot, best first + samples
 │   └── Screenshots/
 │       ├── ScreenshotsView.swift      grid of screenshots by month, with selection
-│       ├── Components/
-│       │   ├── ScreenshotCellView.swift           one selectable screenshot
-│       │   └── ScreenshotSectionHeaderView.swift  month header
 │       └── Models/
-│           ├── ScreenshotAsset.swift      one screenshot (id, date, size) + samples
-│           └── ScreenshotMonth.swift      screenshots grouped by month
+│           └── ScreenshotMonth.swift  screenshots grouped by month
 ├── Services/
 │   ├── LibraryAnalyzer.swift      runs the analysis, publishes LibraryAnalysis (@Observable)
+│   ├── DuplicateScanner.swift     finds exact copies: same file size, then SHA-256
+│   ├── PhotoAsset+PhotoKit.swift  builds a PhotoAsset from a PHAsset (file size)
 │   ├── PhotoDeleter.swift         deletes photos with PhotoKit
 │   ├── PhotoLibraryChanges.swift  notifies when the photo library changes (AsyncStream)
 │   └── ScreenshotScanner.swift    finds screenshots and their size with PhotoKit
 ├── Shared/
+│   ├── Models/
+│   │   └── PhotoAsset.swift       one library photo (id, date, size) + samples
 │   └── Components/
 │       ├── AppBackgroundView.swift    gradient screen background
 │       ├── AssetThumbnailView.swift   thumbnail of a library photo
 │       ├── SelectionBarView.swift     floating bar: selected count, size, Delete
+│       ├── SelectablePhotoCellView.swift  selectable grid cell, optional badge ("Keep")
+│       ├── PhotoGridSectionHeaderView.swift  section header of a results grid
 │       ├── LargeTitleHeaderView.swift large title + optional Back / Settings buttons
 │       ├── HeaderGlassButton.swift    round glass icon button of the header
 │       └── EmptyStateCardView.swift   card for "Nothing Found" / "No Photos"

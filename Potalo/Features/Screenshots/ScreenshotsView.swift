@@ -10,20 +10,20 @@ import SwiftUI
 /// Grid of all screenshots, by month. Everything starts selected:
 /// tap a screenshot to keep it, then Delete removes the selected ones.
 struct ScreenshotsView: View {
-    let screenshots: [ScreenshotAsset]
+    let screenshots: [PhotoAsset]
     /// `async`: the screen waits for it, to show the Delete button as busy meanwhile.
-    let onDeleteClick: (Set<ScreenshotAsset.ID>) async -> Void
+    let onDeleteClick: (Set<PhotoAsset.ID>) async -> Void
 
     /// Screenshots the user tapped to keep. Storing the deselected ones (not the selected)
     /// means "everything selected" needs no setup.
-    @State private var deselectedIDs: Set<ScreenshotAsset.ID> = []
+    @State private var deselectedIDs: Set<PhotoAsset.ID> = []
     @State private var isDeleting = false
     /// Closes this screen (goes back to the Home).
     @Environment(\.dismiss) private var dismiss
 
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 4)
 
-    private var selectedScreenshots: [ScreenshotAsset] {
+    private var selectedScreenshots: [PhotoAsset] {
         screenshots.filter { !deselectedIDs.contains($0.id) }
     }
 
@@ -50,16 +50,18 @@ struct ScreenshotsView: View {
                     ForEach(ScreenshotMonth.grouping(screenshots)) { month in
                         Section {
                             ForEach(month.screenshots) { screenshot in
-                                ScreenshotCellView(
-                                    screenshot: screenshot,
+                                SelectablePhotoCellView(
+                                    photo: screenshot,
                                     isSelected: !deselectedIDs.contains(screenshot.id),
+                                    aspectRatio: 3 / 5,
+                                    accessibilityName: "Screenshot",
                                     onToggle: { toggle(screenshot.id) }
                                 )
                             }
                         } header: {
-                            ScreenshotSectionHeaderView(
+                            PhotoGridSectionHeaderView(
                                 title: month.title,
-                                photoCount: month.screenshots.count
+                                detail: "^[\(month.screenshots.count) photo](inflect: true)"
                             )
                         }
                     }
@@ -92,7 +94,7 @@ struct ScreenshotsView: View {
 
     /// The screenshots the user kept stay deselected, so they can't be deleted by mistake
     /// with a second tap on Delete.
-    private func delete(_ ids: Set<ScreenshotAsset.ID>) {
+    private func delete(_ ids: Set<PhotoAsset.ID>) {
         Task {
             isDeleting = true
             await onDeleteClick(ids)
@@ -100,7 +102,7 @@ struct ScreenshotsView: View {
         }
     }
 
-    private func toggle(_ id: ScreenshotAsset.ID) {
+    private func toggle(_ id: PhotoAsset.ID) {
         if deselectedIDs.contains(id) {
             deselectedIDs.remove(id)
         } else {
@@ -112,7 +114,7 @@ struct ScreenshotsView: View {
 #Preview("Screenshots") {
     NavigationStack {
         ScreenshotsView(
-            screenshots: ScreenshotAsset.samples,
+            screenshots: PhotoAsset.samples,
             onDeleteClick: { ids in
                 print("Delete \(ids.count) screenshots")
                 try? await Task.sleep(for: .seconds(1))

@@ -1,0 +1,81 @@
+//
+//  SelectablePhotoCellView.swift
+//  Potalo
+//
+//  Created by Mattia Marilli on 21/12/2026.
+//
+
+import SwiftUI
+
+/// One photo in a results grid. Tapping it selects or deselects it for deletion.
+/// Selected photos get a white veil and a blue check; a `badge` (e.g. "Keep")
+/// is shown on the top-left when the photo is not selected.
+struct SelectablePhotoCellView: View {
+    let photo: PhotoAsset
+    let isSelected: Bool
+    /// Width / height: 3/5 for screenshots, 1 for square cells.
+    var aspectRatio: CGFloat = 1
+    var badge: String? = nil
+    /// What VoiceOver calls it: "Screenshot", "Photo"…
+    var accessibilityName = "Photo"
+    let onToggle: () -> Void
+
+    private var accessibilityText: String {
+        guard let date = photo.creationDate else { return accessibilityName }
+        return "\(accessibilityName), \(date.formatted(date: .abbreviated, time: .shortened))"
+    }
+
+    var body: some View {
+        Button(action: onToggle) {
+            AssetThumbnailView(
+                assetID: photo.id,
+                fallbackColor: Color(.systemGray5),
+                cornerRadius: 8,
+                targetSize: CGSize(width: 120, height: 120 / aspectRatio)
+            )
+            .aspectRatio(aspectRatio, contentMode: .fit)
+            .overlay {
+                if isSelected {
+                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                        .fill(.white.opacity(0.3))
+                }
+            }
+            .overlay(alignment: .bottomTrailing) {
+                if isSelected {
+                    Image(systemName: "checkmark.circle.fill")
+                        .font(.title3)
+                        .foregroundStyle(.white, .tint)
+                        .background(.white, in: .circle)
+                        .padding(5)
+                }
+            }
+            .overlay(alignment: .topLeading) {
+                if let badge, !isSelected {
+                    Text(badge)
+                        .font(.caption)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(.white)
+                        .padding(.horizontal, 8)
+                        .frame(height: 22)
+                        .background(.tint, in: .rect(cornerRadius: 6))
+                        .padding(6)
+                }
+            }
+            .contentShape(.rect)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(accessibilityText)
+        .accessibilityValue(badge.map { isSelected ? "" : $0 } ?? "")
+        .accessibilityAddTraits(isSelected ? .isSelected : [])
+    }
+}
+
+#Preview {
+    HStack {
+        SelectablePhotoCellView(photo: PhotoAsset.samples[0], isSelected: false, badge: "Keep", onToggle: {})
+        SelectablePhotoCellView(photo: PhotoAsset.samples[1], isSelected: true, onToggle: {})
+        SelectablePhotoCellView(photo: PhotoAsset.samples[2], isSelected: true, aspectRatio: 3 / 5, onToggle: {})
+    }
+    .frame(width: 300)
+    .padding()
+}

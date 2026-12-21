@@ -15,7 +15,7 @@ nonisolated enum ScreenshotScanner {
     /// `@concurrent` runs this off the main thread: reading the size of
     /// thousands of files would otherwise freeze the UI.
     @concurrent
-    static func scan() async -> [ScreenshotAsset] {
+    static func scan() async -> [PhotoAsset] {
         let options = PHFetchOptions()
         // iOS already tags screenshots: filter on that bit of `mediaSubtypes`.
         options.predicate = NSPredicate(
@@ -26,26 +26,11 @@ nonisolated enum ScreenshotScanner {
 
         let result = PHAsset.fetchAssets(with: .image, options: options)
 
-        var screenshots: [ScreenshotAsset] = []
+        var screenshots: [PhotoAsset] = []
         screenshots.reserveCapacity(result.count)
         for index in 0..<result.count {
-            let asset = result.object(at: index)
-            screenshots.append(
-                ScreenshotAsset(
-                    id: asset.localIdentifier,
-                    creationDate: asset.creationDate,
-                    fileSize: fileSize(of: asset)
-                )
-            )
+            screenshots.append(PhotoAsset(result.object(at: index)))
         }
         return screenshots
-    }
-
-    /// Size on disk of the asset's original photo.
-    /// "fileSize" is not a documented key, but it is the common way to read it.
-    private static func fileSize(of asset: PHAsset) -> Int64 {
-        let resources = PHAssetResource.assetResources(for: asset)
-        let original = resources.first { $0.type == .photo } ?? resources.first
-        return original?.value(forKey: "fileSize") as? Int64 ?? 0
     }
 }

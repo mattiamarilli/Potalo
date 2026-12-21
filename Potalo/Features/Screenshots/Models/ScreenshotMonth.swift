@@ -11,14 +11,14 @@ import Foundation
 struct ScreenshotMonth: Identifiable {
     /// First day of the month (`.distantPast` for screenshots without a date).
     let id: Date
-    let screenshots: [ScreenshotAsset]
+    let screenshots: [PhotoAsset]
 
     var title: String {
         id == .distantPast ? "Unknown Date" : id.formatted(.dateTime.month(.wide).year())
     }
 
     /// Splits the screenshots by month, newest month first.
-    static func grouping(_ screenshots: [ScreenshotAsset]) -> [ScreenshotMonth] {
+    static func grouping(_ screenshots: [PhotoAsset]) -> [ScreenshotMonth] {
         let calendar = Calendar.current
         let byMonth = Dictionary(grouping: screenshots) { screenshot in
             screenshot.creationDate.flatMap { calendar.dateInterval(of: .month, for: $0)?.start }

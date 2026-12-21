@@ -71,11 +71,17 @@ struct RootView: View {
         }
     }
 
-    private func deleteScreenshots(_ ids: Set<ScreenshotAsset.ID>) async {
+    /// Deletes photos from a category screen; goes back to the Home if that
+    /// category has nothing left.
+    private func deletePhotos(_ ids: Set<PhotoAsset.ID>, from category: CategoryType) async {
         do {
-            try await analyzer.deleteScreenshots(ids)
-            // Nothing left to show: back to the Home.
-            if analyzer.screenshots.isEmpty {
+            try await analyzer.deletePhotos(ids)
+            let isCategoryEmpty = switch category {
+            case .screenshots: analyzer.screenshots.isEmpty
+            case .duplicates: analyzer.duplicateGroups.isEmpty
+            case .similarPhotos, .badShots: true
+            }
+            if isCategoryEmpty {
                 navigationPath.removeAll()
             }
         } catch {
@@ -86,12 +92,17 @@ struct RootView: View {
     @ViewBuilder
     private func categoryScreen(for category: CategoryType) -> some View {
         switch category {
+        case .duplicates:
+            DuplicatesView(
+                groups: analyzer.duplicateGroups,
+                onDeleteClick: { await deletePhotos($0, from: .duplicates) }
+            )
         case .screenshots:
             ScreenshotsView(
                 screenshots: analyzer.screenshots,
-                onDeleteClick: deleteScreenshots
+                onDeleteClick: { await deletePhotos($0, from: .screenshots) }
             )
-        case .duplicates, .similarPhotos, .badShots:
+        case .similarPhotos, .badShots:
             // Hidden from the Home until they are implemented.
             ContentUnavailableView(category.title, systemImage: "hammer")
         }
