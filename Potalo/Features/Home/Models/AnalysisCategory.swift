@@ -14,7 +14,6 @@ enum CategoryType{
     case similarPhotos
     case badShots
     
-    
     var title: String {
         switch self {
         case .duplicates:
