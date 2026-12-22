@@ -24,24 +24,24 @@ struct CategoryListView: View {
                         analisisCategory: category,
                         share: analysis.share(of: category)
                     )
-                    .padding(.horizontal, 16)
+                    .padding(.horizontal, Metrics.cardPadding)
                     .padding(.vertical, 12)
                     .contentShape(.rect)
                 }
                 .buttonStyle(.highlightRow)
 
                 if category.id != categories.last?.id {
-                    // 16 padding + 56 thumbnail + 14 spacing: aligned with the text.
-                    Divider().padding(.leading, 86)
+                    // Starts where the text of the rows starts.
+                    Divider().padding(.leading, Metrics.cardPadding + CategoryRowView.textLeading)
                 }
             }
         }
         .background(
             Color(.secondarySystemGroupedBackground),
-            in: .rect(cornerRadius: 16)
+            in: .rect(cornerRadius: Metrics.cardCornerRadius)
         )
         // The pressed row's highlight follows the card's rounded corners.
-        .clipShape(.rect(cornerRadius: 16))
+        .clipShape(.rect(cornerRadius: Metrics.cardCornerRadius))
     }
 }
 

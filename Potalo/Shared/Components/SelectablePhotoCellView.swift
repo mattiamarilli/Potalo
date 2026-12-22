@@ -25,6 +25,14 @@ struct SelectablePhotoCellView: View {
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
+    private let cornerRadius: CGFloat = 8
+    /// Width of the image asked to PhotoKit, in points.
+    private let thumbnailWidth: CGFloat = 120
+    private let labelCornerRadius: CGFloat = 6
+    private let labelMargin: CGFloat = 6
+    /// Kept free on the right of the tag, for the check.
+    private let checkmarkRoom: CGFloat = 28
+
     private var accessibilityText: String {
         guard let date = photo.creationDate else { return accessibilityName }
         return "\(accessibilityName), \(date.formatted(date: .abbreviated, time: .shortened))"
@@ -35,13 +43,13 @@ struct SelectablePhotoCellView: View {
             AssetThumbnailView(
                 assetID: photo.id,
                 fallbackColor: Color(.systemGray5),
-                cornerRadius: 8,
-                targetSize: CGSize(width: 120, height: 120 / aspectRatio)
+                cornerRadius: cornerRadius,
+                targetSize: CGSize(width: thumbnailWidth, height: thumbnailWidth / aspectRatio)
             )
             .aspectRatio(aspectRatio, contentMode: .fit)
             .overlay {
                 if isSelected {
-                    RoundedRectangle(cornerRadius: 8, style: .continuous)
+                    RoundedRectangle(cornerRadius: cornerRadius, style: .continuous)
                         .fill(.white.opacity(0.3))
                         .transition(.opacity)
                 }
@@ -66,8 +74,8 @@ struct SelectablePhotoCellView: View {
                         .foregroundStyle(.white)
                         .padding(.horizontal, 8)
                         .frame(height: 22)
-                        .background(.tint, in: .rect(cornerRadius: 6))
-                        .padding(6)
+                        .background(.tint, in: .rect(cornerRadius: labelCornerRadius))
+                        .padding(labelMargin)
                 }
             }
             .overlay(alignment: .bottomLeading) {
@@ -80,10 +88,9 @@ struct SelectablePhotoCellView: View {
                         .minimumScaleFactor(0.7)
                         .padding(.horizontal, 7)
                         .frame(height: 20)
-                        .background(.black.opacity(0.62), in: .rect(cornerRadius: 6))
-                        .padding(6)
-                        // Leaves room for the check on the bottom-right.
-                        .padding(.trailing, 28)
+                        .background(.black.opacity(0.62), in: .rect(cornerRadius: labelCornerRadius))
+                        .padding(labelMargin)
+                        .padding(.trailing, checkmarkRoom)
                 }
             }
             .contentShape(.rect)

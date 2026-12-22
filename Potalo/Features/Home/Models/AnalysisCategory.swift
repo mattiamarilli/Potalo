@@ -31,13 +31,13 @@ enum CategoryType{
     var color: Color {
         switch self {
         case .duplicates:
-            Color(red: 61 / 255, green: 139 / 255, blue: 217 / 255)    // #3D8BD9
+            Color(hex: 0x3D8BD9)
         case .screenshots:
-            Color(red: 155 / 255, green: 107 / 255, blue: 214 / 255)   // #9B6BD6
+            Color(hex: 0x9B6BD6)
         case .similarPhotos:
-            Color(red: 77 / 255, green: 166 / 255, blue: 90 / 255)     // #4DA65A
+            Color(hex: 0x4DA65A)
         case .badShots:
-            Color(red: 229 / 255, green: 72 / 255, blue: 77 / 255)     // #E5484D
+            Color(hex: 0xE5484D)
         }
     }
 }

@@ -32,7 +32,7 @@ struct RecoverableSpaceView: View {
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
         }
-        .padding(.horizontal, 4)
+        .padding(.horizontal, Metrics.textInset)
         .frame(maxWidth: .infinity, alignment: .leading)
     }
 }

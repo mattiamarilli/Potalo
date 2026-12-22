@@ -19,8 +19,8 @@ struct IllustrationPhotoCardView: View {
 
     var body: some View {
         Canvas { context, _ in
-            // The points below are in a 110 × 138 box; the canvas has exactly that size.
-            context.fill(Path(CGRect(x: 0, y: 0, width: 110, height: 138)), with: .color(Self.sky))
+            // The points below are coordinates in a box of this size.
+            context.fill(Path(CGRect(origin: .zero, size: Self.size)), with: .color(Self.sky))
 
             let sunX = 71 + sceneShift
             context.fill(
@@ -46,7 +46,7 @@ struct IllustrationPhotoCardView: View {
             meadow.closeSubpath()
             context.fill(meadow, with: .color(Self.meadow))
         }
-        .frame(width: 110, height: 138)
+        .frame(width: Self.size.width, height: Self.size.height)
         .blur(radius: isBlurred ? 1.6 : 0)
         .clipShape(.rect(cornerRadius: 10, style: .continuous))
         .grayscale(isGrayscale ? 1 : 0)
@@ -56,10 +56,12 @@ struct IllustrationPhotoCardView: View {
         .accessibilityHidden(true)
     }
 
-    private static let sky = Color(red: 167 / 255, green: 196 / 255, blue: 217 / 255)     // #A7C4D9
-    private static let sun = Color(red: 246 / 255, green: 222 / 255, blue: 141 / 255)     // #F6DE8D
-    private static let hill = Color(red: 143 / 255, green: 181 / 255, blue: 154 / 255)    // #8FB59A
-    private static let meadow = Color(red: 94 / 255, green: 140 / 255, blue: 114 / 255)   // #5E8C72
+    private static let size = CGSize(width: 110, height: 138)
+
+    private static let sky = Color(hex: 0xA7C4D9)
+    private static let sun = Color(hex: 0xF6DE8D)
+    private static let hill = Color(hex: 0x8FB59A)
+    private static let meadow = Color(hex: 0x5E8C72)
 }
 
 #Preview {

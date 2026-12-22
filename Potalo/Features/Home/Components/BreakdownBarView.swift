@@ -14,6 +14,7 @@ struct BreakdownBarView: View {
     /// The segments grow from the left when this turns `true`.
     var hasAppeared = true
 
+    private let height: CGFloat = 10
     private let spacing: CGFloat = 3
     /// Keeps a tiny category visible.
     private let minSegmentWidth: CGFloat = 4
@@ -38,11 +39,11 @@ struct BreakdownBarView: View {
                 }
             }
             .animation(
-                reduceMotion ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: 1).delay(0.3),
+                reduceMotion ? nil : .smoothOut(duration: 1).delay(0.3),
                 value: hasAppeared
             )
         }
-        .frame(height: 10)
+        .frame(height: height)
         .clipShape(.capsule)
         // VoiceOver reads the bar as one element.
         .accessibilityElement()

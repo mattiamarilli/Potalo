@@ -26,7 +26,7 @@ struct PhotoGroupsView: View {
     /// Entrance: the subtitle and the grid rise one after the other.
     @State private var hasAppeared = false
 
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 3)
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: Metrics.gridSpacing), count: 3)
 
     private var selectedPhotos: [PhotoAsset] {
         groups.flatMap { group in
@@ -43,11 +43,11 @@ struct PhotoGroupsView: View {
                 Text("^[\(photoCount) photo](inflect: true) · ^[\(groups.count) group](inflect: true) · best shot picked for you")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-                    .padding(.horizontal, 4)
+                    .padding(.horizontal, Metrics.textInset)
                     .padding(.top, 10)
-                    .entrance(.rise, delay: 0.1, isVisible: hasAppeared)
+                    .entrance(.rise, delay: Metrics.entranceDelay(at: 0), isVisible: hasAppeared)
 
-                LazyVGrid(columns: columns, spacing: 6) {
+                LazyVGrid(columns: columns, spacing: Metrics.gridSpacing) {
                     // `enumerated()` gives the position too, for the "Group 1, 2…" titles.
                     ForEach(Array(groups.enumerated()), id: \.element.id) { index, group in
                         Section {
@@ -67,10 +67,10 @@ struct PhotoGroupsView: View {
                         }
                     }
                 }
-                .entrance(.rise, delay: 0.18, isVisible: hasAppeared)
+                .entrance(.rise, delay: Metrics.entranceDelay(at: 1), isVisible: hasAppeared)
             }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 20)
+            .padding(.horizontal, Metrics.screenPadding)
+            .padding(.bottom, Metrics.screenPadding)
         }
         .background(Color(.systemGroupedBackground))
         .overlay {

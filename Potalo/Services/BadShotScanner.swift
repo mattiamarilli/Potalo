@@ -69,6 +69,16 @@ nonisolated enum BadShotScanner {
     /// Vision's score goes from -1 to 1; well below 0 is a photo hardly anyone would keep.
     private static let maxAestheticsScore: Float = -0.3
 
+    /// Longest side, in pixels, of the image that is measured. The sharpness limits
+    /// above depend on this size: if it changes, check them again.
+    private static let analysisImageSide: CGFloat = 512
+    /// The histogram splits brightness into this many equal steps, from black to white.
+    private static let histogramBinCount = 32
+    /// The darkest steps, counted as dark: brightness below 5/32 ≈ 0.16.
+    private static let darkBinCount = 5
+    /// The brightest steps, counted as bright: brightness above 30/32 ≈ 0.94.
+    private static let brightBinCount = 2
+
     /// `excludedIDs`: photos to leave out (already suggested for deletion by Duplicates
     /// or Similar Photos, so the same space isn't counted twice). Screenshots are skipped:
     /// they have their own category. `onProgress` gets how many photos have been checked.
@@ -153,7 +163,7 @@ nonisolated enum BadShotScanner {
     // MARK: - Measuring one photo
 
     private static func measure(_ asset: PHAsset, context: CIContext) async -> Measurements? {
-        guard let (image, orientation) = AnalysisImageLoader.image(of: asset, maxSide: 512),
+        guard let (image, orientation) = AnalysisImageLoader.image(of: asset, maxSide: analysisImageSide),
               let grey = GreyImage(image),
               let histogram = luminanceHistogram(of: image, context: context)
         else { return nil }
@@ -162,7 +172,7 @@ nonisolated enum BadShotScanner {
         let aesthetics = try? await CalculateImageAestheticsScoresRequest()
             .perform(on: image, orientation: orientation)
 
-        // Bins are 1/32 wide: bin i holds the luminances i/32 … (i+1)/32.
+        // Bin i holds the luminances from i / binCount to (i + 1) / binCount: use the middle.
         let binCount = Double(histogram.count)
         let meanLuminance = histogram.enumerated().reduce(0) { sum, bin in
             sum + Double(bin.element) * (Double(bin.offset) + 0.5) / binCount
@@ -174,12 +184,12 @@ nonisolated enum BadShotScanner {
             sharpness: edges.sharpness,
             edgeDirectionality: edges.directionality,
             meanLuminance: meanLuminance,
-            darkShare: Double(histogram.prefix(5).reduce(0, +)),    // below ~0.16
-            brightShare: Double(histogram.suffix(2).reduce(0, +))   // above ~0.94
+            darkShare: Double(histogram.prefix(darkBinCount).reduce(0, +)),
+            brightShare: Double(histogram.suffix(brightBinCount).reduce(0, +))
         )
     }
 
-    /// Core Image: the share of pixels in each of 32 brightness bins (they add up to 1).
+    /// Core Image: the share of pixels in each brightness bin (they add up to 1).
     private static func luminanceHistogram(of image: CGImage, context: CIContext) -> [Float]? {
         let input = CIImage(cgImage: image)
 
@@ -191,22 +201,24 @@ nonisolated enum BadShotScanner {
         let histogram = CIFilter.areaHistogram()
         histogram.inputImage = grey.outputImage
         histogram.extent = input.extent
-        histogram.count = 32
+        histogram.count = histogramBinCount
         histogram.scale = 1
         guard let output = histogram.outputImage else { return nil }
 
-        // The result is a 32 × 1 image: one pixel (RGBA) per bin.
-        var pixels = [Float](repeating: 0, count: 32 * 4)
+        // The result is one row of pixels, one per bin.
+        let channelsPerPixel = 4    // red, green, blue, alpha
+        let valueCount = histogramBinCount * channelsPerPixel
+        var pixels = [Float](repeating: 0, count: valueCount)
         context.render(
             output,
             toBitmap: &pixels,
-            rowBytes: 32 * 4 * MemoryLayout<Float>.size,
-            bounds: CGRect(x: 0, y: 0, width: 32, height: 1),
+            rowBytes: valueCount * MemoryLayout<Float>.size,
+            bounds: CGRect(x: 0, y: 0, width: histogramBinCount, height: 1),
             format: .RGBAf,
             colorSpace: nil
         )
         // Grey: red = green = blue, so the red channel is enough.
-        let bins = stride(from: 0, to: pixels.count, by: 4).map { pixels[$0] }
+        let bins = stride(from: 0, to: pixels.count, by: channelsPerPixel).map { pixels[$0] }
         let total = bins.reduce(0, +)
         guard total > 0 else { return nil }
         return bins.map { $0 / total }

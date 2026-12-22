@@ -16,18 +16,23 @@ struct HomeView: View {
     /// Entrance: the blocks below the title rise one after the other. Here, not in each
     /// block, so blocks that change with the analysis status don't animate in again.
     @State private var hasAppeared = false
+    /// Entrance delays, from the top down; the big number comes in at once.
+    private let progressDelay = 0.08
+    private let resultsDelay = 0.14
+
+    private let blockSpacing: CGFloat = 20
 
     var body: some View {
         // The NavigationStack is in RootView, which decides what each category opens.
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
+            VStack(alignment: .leading, spacing: blockSpacing) {
                 // The header is part of the content (not the navigation bar),
-                // so it gets the same 20 pt horizontal padding as the body.
+                // so it gets the same horizontal padding as the body.
                 LargeTitleHeaderView(title: "Analysis", onSettingsClick: onSettingsClick)
                 content
             }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 20)
+            .padding(.horizontal, Metrics.screenPadding)
+            .padding(.bottom, Metrics.screenPadding)
         }
         .background(Color(.systemGroupedBackground))
         // Still set: pushed screens use it for their back button.
@@ -50,17 +55,17 @@ struct HomeView: View {
                 description: "\(analysedCount.formatted()) of \(totalCount.formatted()) photos · Newest first. Continues while your iPhone is charging.",
                 progress: libraryAnalysis.status.progress ?? 0
             )
-            .entrance(.fadeUp, delay: 0.08, isVisible: hasAppeared)
+            .entrance(.fadeUp, delay: progressDelay, isVisible: hasAppeared)
             if libraryAnalysis.hasResults {
                 // Open already: their screens update by themselves as the analysis finds more.
                 categoryList
-                    .entrance(.fadeUp, delay: 0.14, isVisible: hasAppeared)
+                    .entrance(.fadeUp, delay: resultsDelay, isVisible: hasAppeared)
             } else {
                 EmptyStateCardView(
                     title: "Nothing Found Yet",
                     description: "Results appear here as they’re found. The first scan takes a while."
                 )
-                .entrance(.fadeUp, delay: 0.14, isVisible: hasAppeared)
+                .entrance(.fadeUp, delay: resultsDelay, isVisible: hasAppeared)
             }
 
         case .completed(let totalCount, let lastUpdate):
@@ -74,16 +79,16 @@ struct HomeView: View {
                 description: "\(totalCount.formatted()) photos analyzed · Updated \(lastUpdate.formatted(.relative(presentation: .named)))",
                 progress: 1
             )
-            .entrance(.fadeUp, delay: 0.08, isVisible: hasAppeared)
+            .entrance(.fadeUp, delay: progressDelay, isVisible: hasAppeared)
             if libraryAnalysis.hasResults {
                 categoryList
-                    .entrance(.fadeUp, delay: 0.14, isVisible: hasAppeared)
+                    .entrance(.fadeUp, delay: resultsDelay, isVisible: hasAppeared)
             } else {
                 EmptyStateCardView(
                     title: "Nothing Found",
                     description: "No duplicates, screenshots, similar photos or bad shots. New photos are checked automatically."
                 )
-                .entrance(.fadeUp, delay: 0.14, isVisible: hasAppeared)
+                .entrance(.fadeUp, delay: resultsDelay, isVisible: hasAppeared)
             }
 
         case .emptyLibrary:
@@ -98,7 +103,7 @@ struct HomeView: View {
             RecoverableSpaceView(bytes: libraryAnalysis.totalBytes, caption: caption)
             if libraryAnalysis.hasResults {
                 BreakdownBarView(analysis: libraryAnalysis, hasAppeared: hasAppeared)
-                    .padding(.horizontal, 4)
+                    .padding(.horizontal, Metrics.textInset)
             }
         }
         .entrance(.fadeUp, isVisible: hasAppeared)

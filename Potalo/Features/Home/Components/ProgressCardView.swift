@@ -17,6 +17,19 @@ struct ProgressCardView: View {
     @State private var shownProgress = 0.0
     /// When the card appeared: the shine on the bar starts a moment after it.
     @State private var appearDate = Date.now
+
+    // The bar grows on appear; when it's done, the shine starts.
+    private let growDelay = 0.5
+    private let growDuration = 1.4
+    /// Seconds between one sweep of the shine and the next.
+    private let shinePeriod = 2.2
+    /// Width of the shine, as a share of the filled part.
+    private let shineWidth = 0.4
+    /// Where the shine starts and ends, in multiples of its own width:
+    /// from just before the filled part to just past its end.
+    private let shineStart = -1.2
+    private let shineEnd = 3.2
+
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     private var isComplete: Bool { progress >= 1 }
@@ -54,16 +67,16 @@ struct ProgressCardView: View {
                 .font(.footnote)
                 .foregroundStyle(.secondary)
         }
-        .padding(.horizontal, 16)
+        .padding(.horizontal, Metrics.cardPadding)
         .padding(.vertical, 14)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(
             Color(.secondarySystemGroupedBackground),
-            in: .rect(cornerRadius: 16)
+            in: .rect(cornerRadius: Metrics.cardCornerRadius)
         )
         .onAppear {
             appearDate = .now
-            withAnimation(reduceMotion ? nil : .timingCurve(0.2, 0.8, 0.2, 1, duration: 1.4).delay(0.5)) {
+            withAnimation(reduceMotion ? nil : .smoothOut(duration: growDuration).delay(growDelay)) {
                 shownProgress = safeProgress
             }
         }
@@ -74,18 +87,18 @@ struct ProgressCardView: View {
         }
     }
 
-    /// A band of light that sweeps across the filled part of the bar, every 2.2 seconds.
+    /// A band of light that sweeps across the filled part of the bar, again and again.
     /// Drawn from the time (`TimelineView`), so it stays right while the bar grows.
     private var shine: some View {
         TimelineView(.animation) { context in
             GeometryReader { proxy in
                 let filledWidth = proxy.size.width * shownProgress
-                let bandWidth = filledWidth * 0.4
-                let elapsed = context.date.timeIntervalSince(appearDate) - 1.9
+                let bandWidth = filledWidth * shineWidth
+                let elapsed = context.date.timeIntervalSince(appearDate) - (growDelay + growDuration)
 
                 if elapsed > 0 {
-                    // 0 → 1 in each 2.2 s round, slow at both ends.
-                    let round = elapsed.truncatingRemainder(dividingBy: 2.2) / 2.2
+                    // 0 → 1 in each round, slow at both ends.
+                    let round = elapsed.truncatingRemainder(dividingBy: shinePeriod) / shinePeriod
                     let eased = UnitCurve.easeInOut.value(at: round)
 
                     LinearGradient(
@@ -94,8 +107,7 @@ struct ProgressCardView: View {
                         endPoint: .trailing
                     )
                     .frame(width: bandWidth)
-                    // From just before the fill to just past its end.
-                    .offset(x: bandWidth * (-1.2 + 4.4 * eased))
+                    .offset(x: bandWidth * (shineStart + (shineEnd - shineStart) * eased))
                     .frame(width: filledWidth, height: proxy.size.height, alignment: .leading)
                     .clipped()
                 }

@@ -22,7 +22,7 @@ struct EmptyStateCardView: View {
         .frame(maxWidth: .infinity)
         .background(
             Color(.secondarySystemGroupedBackground),
-            in: .rect(cornerRadius: 16)
+            in: .rect(cornerRadius: Metrics.cardCornerRadius)
         )
     }
 }

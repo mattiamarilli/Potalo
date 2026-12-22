@@ -21,7 +21,7 @@ struct ScreenshotsView: View {
     /// Entrance: the subtitle and the grid rise one after the other.
     @State private var hasAppeared = false
 
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 4)
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: Metrics.gridSpacing), count: 4)
 
     private var selectedScreenshots: [PhotoAsset] {
         screenshots.filter { !deselectedIDs.contains($0.id) }
@@ -39,12 +39,12 @@ struct ScreenshotsView: View {
                 Text("^[\(screenshots.count) photo](inflect: true) · \(totalBytes.formatted(.byteCount(style: .file)))")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-                    .padding(.horizontal, 4)
+                    .padding(.horizontal, Metrics.textInset)
                     .padding(.top, 10)
-                    .entrance(.rise, delay: 0.1, isVisible: hasAppeared)
+                    .entrance(.rise, delay: Metrics.entranceDelay(at: 0), isVisible: hasAppeared)
 
                 // Lazy: only the cells on screen are created, so thousands of screenshots are fine.
-                LazyVGrid(columns: columns, spacing: 6) {
+                LazyVGrid(columns: columns, spacing: Metrics.gridSpacing) {
                     ForEach(ScreenshotMonth.grouping(screenshots)) { month in
                         Section {
                             ForEach(month.screenshots) { screenshot in
@@ -64,10 +64,10 @@ struct ScreenshotsView: View {
                         }
                     }
                 }
-                .entrance(.rise, delay: 0.18, isVisible: hasAppeared)
+                .entrance(.rise, delay: Metrics.entranceDelay(at: 1), isVisible: hasAppeared)
             }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 20)
+            .padding(.horizontal, Metrics.screenPadding)
+            .padding(.bottom, Metrics.screenPadding)
         }
         .background(Color(.systemGroupedBackground))
         .overlay {

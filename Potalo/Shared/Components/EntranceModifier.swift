@@ -53,11 +53,11 @@ struct EntranceModifier: ViewModifier {
         /// settles slowly; the bouncy one becomes a spring.
         fileprivate var animation: Animation {
             switch self {
-            case .rise: .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.75)
+            case .rise: .smoothOut(duration: 0.75)
             case .popIn: .spring(duration: 0.6, bounce: 0.4)
-            case .slideIn: .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.7)
+            case .slideIn: .smoothOut(duration: 0.7)
             case .slideUp: .timingCurve(0.2, 0.9, 0.2, 1, duration: 0.8)
-            case .fadeUp: .timingCurve(0.2, 0.8, 0.2, 1, duration: 0.6)
+            case .fadeUp: .smoothOut(duration: 0.6)
             }
         }
     }

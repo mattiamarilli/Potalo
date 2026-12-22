@@ -8,6 +8,13 @@
 import SwiftUI
 
 struct CategoryRowView: View {
+    private static let thumbnailSize: CGFloat = 56
+    private static let spacing: CGFloat = 14
+    /// Where the text starts, from the row's left edge. The list aligns its separators to it.
+    static let textLeading = thumbnailSize + spacing
+
+    private let dotSize: CGFloat = 8
+
     let analisisCategory: AnalysisCategory
     /// Share of the total recoverable space, from 0 to 1.
     let share: Double
@@ -33,12 +40,12 @@ struct CategoryRowView: View {
     }
 
     var body: some View {
-        HStack(spacing: 14) {
+        HStack(spacing: Self.spacing) {
             AssetThumbnailView(
                 assetID: analisisCategory.previewAssetID,
                 fallbackColor: analisisCategory.type.color.opacity(0.5)
             )
-            .frame(width: 56, height: 56)
+            .frame(width: Self.thumbnailSize, height: Self.thumbnailSize)
             VStack(alignment: .leading, spacing: 0) {
                 Text(analisisCategory.type.title).font(.headline)
 
@@ -52,7 +59,7 @@ struct CategoryRowView: View {
                     // Same colour as the category's segment in the breakdown bar.
                     Circle()
                         .fill(analisisCategory.type.color)
-                        .frame(width: 8, height: 8)
+                        .frame(width: dotSize, height: dotSize)
                     Text(
                         "\(analisisCategory.dataAmount.formatted(.byteCount(style: .file))) to recover"
                     )

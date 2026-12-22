@@ -16,6 +16,7 @@ struct LargeTitleHeaderView: View {
 
     /// Entrance: the title rises, the buttons pop in.
     @State private var hasAppeared = false
+    private let entranceDelay = 0.15
 
     var body: some View {
         HStack(spacing: 12) {
@@ -23,11 +24,11 @@ struct LargeTitleHeaderView: View {
                 .font(.largeTitle)
                 .fontWeight(.bold)
                 .accessibilityAddTraits(.isHeader)
-                .entrance(.rise, delay: 0.15, isVisible: hasAppeared)
+                .entrance(.rise, delay: entranceDelay, isVisible: hasAppeared)
             Spacer()
             if let onSettingsClick {
                 HeaderGlassButton(title: "Settings", systemImage: "slider.horizontal.3", action: onSettingsClick)
-                    .entrance(.popIn, delay: 0.15, isVisible: hasAppeared)
+                    .entrance(.popIn, delay: entranceDelay, isVisible: hasAppeared)
             }
         }
         .onAppear { hasAppeared = true }
@@ -36,7 +37,7 @@ struct LargeTitleHeaderView: View {
 
 #Preview {
     LargeTitleHeaderView(title: "Analysis", onSettingsClick: { print("Settings") })
-        .padding(.horizontal, 20)
+        .padding(.horizontal, Metrics.screenPadding)
         .frame(maxHeight: .infinity, alignment: .top)
         .background(Color(.systemGroupedBackground))
 }

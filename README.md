@@ -86,6 +86,10 @@ Potalo/
 │   ├── PhotoLibraryChanges.swift  notifies when the photo library changes (AsyncStream)
 │   └── ScreenshotScanner.swift    finds screenshots and their size with PhotoKit
 ├── Shared/
+│   ├── Design/
+│   │   ├── Metrics.swift          sizes and delays shared by several screens
+│   │   ├── Color+Hex.swift        colours from a hex number
+│   │   └── Animation+Smooth.swift the app's main animation curve
 │   ├── Models/
 │   │   ├── PhotoAsset.swift       one library photo (id, date, size) + samples
 │   │   └── PhotoGroup.swift       photos that belong together, best first + samples

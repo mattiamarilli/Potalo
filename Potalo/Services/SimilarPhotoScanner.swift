@@ -35,6 +35,8 @@ nonisolated enum SimilarPhotoScanner {
     private static let maxDistance = 0.4
     /// Photos further apart in time than this are never in the same group.
     private static let maxTimeGap: TimeInterval = 60
+    /// Longest side, in pixels, of the image given to Vision: small is enough, and faster.
+    private static let analysisImageSide: CGFloat = 384
 
     private struct Candidate {
         let asset: PHAsset
@@ -156,12 +158,12 @@ nonisolated enum SimilarPhotoScanner {
     // MARK: - Vision
 
     private static func makeFeaturePrint(of asset: PHAsset) async -> FeaturePrintObservation? {
-        guard let (image, orientation) = AnalysisImageLoader.image(of: asset, maxSide: 384) else { return nil }
+        guard let (image, orientation) = AnalysisImageLoader.image(of: asset, maxSide: analysisImageSide) else { return nil }
         return try? await GenerateImageFeaturePrintRequest().perform(on: image, orientation: orientation)
     }
 
     private static func aestheticsScore(of asset: PHAsset) async -> Float? {
-        guard let (image, orientation) = AnalysisImageLoader.image(of: asset, maxSide: 384) else { return nil }
+        guard let (image, orientation) = AnalysisImageLoader.image(of: asset, maxSide: analysisImageSide) else { return nil }
         let observation = try? await CalculateImageAestheticsScoresRequest()
             .perform(on: image, orientation: orientation)
         return observation?.overallScore

@@ -23,7 +23,7 @@ struct BadShotsView: View {
     /// Entrance: the subtitle, the segments and the grid rise one after the other.
     @State private var hasAppeared = false
 
-    private let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 3)
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: Metrics.gridSpacing), count: 3)
 
     private var shownBadShots: [BadShot] {
         badShots.filter(filter.includes)
@@ -48,9 +48,9 @@ struct BadShotsView: View {
                 Text(summary)
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
-                    .padding(.horizontal, 4)
+                    .padding(.horizontal, Metrics.textInset)
                     .padding(.top, 10)
-                    .entrance(.rise, delay: 0.1, isVisible: hasAppeared)
+                    .entrance(.rise, delay: Metrics.entranceDelay(at: 0), isVisible: hasAppeared)
 
                 Picker("Show", selection: $filter) {
                     ForEach(BadShotFilter.allCases) { filter in
@@ -59,10 +59,10 @@ struct BadShotsView: View {
                 }
                 .pickerStyle(.segmented)
                 .padding(.top, 12)
-                .entrance(.rise, delay: 0.18, isVisible: hasAppeared)
+                .entrance(.rise, delay: Metrics.entranceDelay(at: 1), isVisible: hasAppeared)
 
                 // Lazy: only the cells on screen are created, so thousands of photos are fine.
-                LazyVGrid(columns: columns, spacing: 6) {
+                LazyVGrid(columns: columns, spacing: Metrics.gridSpacing) {
                     ForEach(shown) { badShot in
                         SelectablePhotoCellView(
                             photo: badShot.photo,
@@ -74,10 +74,10 @@ struct BadShotsView: View {
                     }
                 }
                 .padding(.top, 16)
-                .entrance(.rise, delay: 0.26, isVisible: hasAppeared)
+                .entrance(.rise, delay: Metrics.entranceDelay(at: 2), isVisible: hasAppeared)
             }
-            .padding(.horizontal, 20)
-            .padding(.bottom, 20)
+            .padding(.horizontal, Metrics.screenPadding)
+            .padding(.bottom, Metrics.screenPadding)
         }
         .background(Color(.systemGroupedBackground))
         .overlay {

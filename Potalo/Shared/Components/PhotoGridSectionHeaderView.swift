@@ -24,7 +24,7 @@ struct PhotoGridSectionHeaderView: View {
                 .foregroundStyle(.secondary)
         }
         .font(.subheadline)
-        .padding(.horizontal, 4)
+        .padding(.horizontal, Metrics.textInset)
         .padding(.top, 16)
         .padding(.bottom, 2)
     }
