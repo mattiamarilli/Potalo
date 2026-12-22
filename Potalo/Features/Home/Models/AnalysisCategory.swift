@@ -27,17 +27,17 @@ enum CategoryType{
         }
     }
     
-    /// Thumbnail background while the photo loads, or when there is none.
-    var color: Color{
+    /// Identifies the category in the breakdown bar and in its row.
+    var color: Color {
         switch self {
         case .duplicates:
-            Color.blue
+            Color(red: 61 / 255, green: 139 / 255, blue: 217 / 255)    // #3D8BD9
         case .screenshots:
-            Color.yellow
+            Color(red: 155 / 255, green: 107 / 255, blue: 214 / 255)   // #9B6BD6
         case .similarPhotos:
-            Color.red
+            Color(red: 77 / 255, green: 166 / 255, blue: 90 / 255)     // #4DA65A
         case .badShots:
-            Color.pink
+            Color(red: 229 / 255, green: 72 / 255, blue: 77 / 255)     // #E5484D
         }
     }
 }

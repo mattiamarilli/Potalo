@@ -34,7 +34,7 @@ struct ProgressCardView: View {
                         .font(.title3)
                         .foregroundStyle(.white, .green)
                 } else {
-                    ProgressView()
+                    SpinnerView()
                 }
                 Text(headline).font(.headline)
                 Spacer()

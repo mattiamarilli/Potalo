@@ -24,7 +24,7 @@ struct EntranceModifier: ViewModifier {
         case slideIn
         /// Rises 44 pt from the bottom. The floating selection bar.
         case slideUp
-        /// Rises 16 pt while fading in, without blur. Onboarding text.
+        /// Rises 16 pt while fading in, without blur. Onboarding text, Home blocks.
         case fadeUp
 
         fileprivate var hiddenOffset: CGSize {

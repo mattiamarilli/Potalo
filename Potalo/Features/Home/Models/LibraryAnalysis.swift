@@ -17,6 +17,16 @@ struct LibraryAnalysis {
         }
     }
 
+    /// The order shown in the Home: the category that frees the most space first.
+    var categoriesBySize: [AnalysisCategory] {
+        analysisCategories.sorted { $0.dataAmount > $1.dataAmount }
+    }
+
+    /// How much of the recoverable space is in this category, from 0 to 1.
+    func share(of category: AnalysisCategory) -> Double {
+        totalBytes > 0 ? Double(category.dataAmount) / Double(totalBytes) : 0
+    }
+
     var hasResults: Bool {
         !analysisCategories.isEmpty
     }

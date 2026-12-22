@@ -53,7 +53,10 @@ Potalo/
 │   │   │   ├── CategoryListView.swift     card that groups the category rows
 │   │   │   ├── CategoryRowView.swift      category row (Duplicates, Screenshots…)
 │   │   │   ├── ProgressCardView.swift     analysis progress card
+│   │   │   ├── SpinnerView.swift          loader ring (custom on purpose)
 │   │   │   ├── RecoverableSpaceView.swift big "4.2 GB" headline
+│   │   │   ├── BreakdownBarView.swift     coloured bar: share of space per category
+│   │   │   ├── HighlightRowButtonStyle.swift  grey background on the pressed row
 │   │   │   └── EmptyLibraryView.swift     home content for an empty library
 │   │   └── Models/
 │   │       ├── LibraryAnalysis.swift      analysis model + sample data for previews

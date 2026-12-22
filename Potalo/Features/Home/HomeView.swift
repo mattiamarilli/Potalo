@@ -40,66 +40,73 @@ struct HomeView: View {
     private var content: some View {
         switch libraryAnalysis.status {
         case .inProgress(let analysedCount, let totalCount):
-            RecoverableSpaceView(
-                bytes: libraryAnalysis.totalBytes,
+            recoverableSpace(
                 caption: libraryAnalysis.hasResults
                     ? "found so far across your library. Nothing is deleted without your confirmation."
                     : "found so far across your library."
             )
-            .entrance(.rise, delay: 0.1, isVisible: hasAppeared)
             ProgressCardView(
                 headline: "Analyzing your library",
                 description: "\(analysedCount.formatted()) of \(totalCount.formatted()) photos · Newest first. Continues while your iPhone is charging.",
                 progress: libraryAnalysis.status.progress ?? 0
             )
-            .entrance(.rise, delay: 0.18, isVisible: hasAppeared)
+            .entrance(.fadeUp, delay: 0.08, isVisible: hasAppeared)
             if libraryAnalysis.hasResults {
                 // Open already: their screens update by themselves as the analysis finds more.
                 categoryList
-                    .entrance(.rise, delay: 0.26, isVisible: hasAppeared)
+                    .entrance(.fadeUp, delay: 0.14, isVisible: hasAppeared)
             } else {
                 EmptyStateCardView(
                     title: "Nothing Found Yet",
                     description: "Results appear here as they’re found. The first scan takes a while."
                 )
-                .entrance(.rise, delay: 0.26, isVisible: hasAppeared)
+                .entrance(.fadeUp, delay: 0.14, isVisible: hasAppeared)
             }
 
         case .completed(let totalCount, let lastUpdate):
             if libraryAnalysis.hasResults {
-                RecoverableSpaceView(
-                    bytes: libraryAnalysis.totalBytes,
+                recoverableSpace(
                     caption: "can be recovered. Nothing is deleted without your confirmation."
                 )
-                .entrance(.rise, delay: 0.1, isVisible: hasAppeared)
             }
             ProgressCardView(
                 headline: "Analysis complete",
                 description: "\(totalCount.formatted()) photos analyzed · Updated \(lastUpdate.formatted(.relative(presentation: .named)))",
                 progress: 1
             )
-            .entrance(.rise, delay: 0.18, isVisible: hasAppeared)
+            .entrance(.fadeUp, delay: 0.08, isVisible: hasAppeared)
             if libraryAnalysis.hasResults {
                 categoryList
-                    .entrance(.rise, delay: 0.26, isVisible: hasAppeared)
+                    .entrance(.fadeUp, delay: 0.14, isVisible: hasAppeared)
             } else {
                 EmptyStateCardView(
                     title: "Nothing Found",
                     description: "No duplicates, screenshots, similar photos or bad shots. New photos are checked automatically."
                 )
-                .entrance(.rise, delay: 0.26, isVisible: hasAppeared)
+                .entrance(.fadeUp, delay: 0.14, isVisible: hasAppeared)
             }
 
         case .emptyLibrary:
             EmptyLibraryView(onManagePhotoAccessClick: onManagePhotoAccessClick)
-                .entrance(.rise, delay: 0.1, isVisible: hasAppeared)
+                .entrance(.fadeUp, isVisible: hasAppeared)
         }
+    }
+
+    /// The big number, with the breakdown by category once there are results.
+    private func recoverableSpace(caption: String) -> some View {
+        VStack(alignment: .leading, spacing: 16) {
+            RecoverableSpaceView(bytes: libraryAnalysis.totalBytes, caption: caption)
+            if libraryAnalysis.hasResults {
+                BreakdownBarView(analysis: libraryAnalysis, hasAppeared: hasAppeared)
+                    .padding(.horizontal, 4)
+            }
+        }
+        .entrance(.fadeUp, isVisible: hasAppeared)
     }
 
     private var categoryList: some View {
         CategoryListView(
-            categories: libraryAnalysis.analysisCategories,
-            hasAppeared: hasAppeared,
+            analysis: libraryAnalysis,
             onCategoryClick: onCategoryClick
         )
     }

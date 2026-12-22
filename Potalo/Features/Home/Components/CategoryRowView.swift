@@ -9,45 +9,70 @@ import SwiftUI
 
 struct CategoryRowView: View {
     let analisisCategory: AnalysisCategory
+    /// Share of the total recoverable space, from 0 to 1.
+    let share: Double
     // false inside a `.disabled(true)` container: the row can't be opened.
     @Environment(\.isEnabled) private var isEnabled
+
+    private var formattedShare: String {
+        // Rounding would show "0%" for a small category.
+        if share > 0 && share < 0.01 {
+            "<1%"
+        } else {
+            share.formatted(.percent.precision(.fractionLength(0)))
+        }
+    }
+
+    /// "214 photos · 61 groups", as a single text so it's laid out as a whole.
+    private var countText: Text {
+        if let groupCount = analisisCategory.groupCount {
+            Text("^[\(analisisCategory.photoCount) photo](inflect: true) · ^[\(groupCount) group](inflect: true)")
+        } else {
+            Text("^[\(analisisCategory.photoCount) photo](inflect: true)")
+        }
+    }
 
     var body: some View {
         HStack(spacing: 14) {
             AssetThumbnailView(
                 assetID: analisisCategory.previewAssetID,
-                fallbackColor: analisisCategory.type.color
+                fallbackColor: analisisCategory.type.color.opacity(0.5)
             )
             .frame(width: 56, height: 56)
             VStack(alignment: .leading, spacing: 0) {
                 Text(analisisCategory.type.title).font(.headline)
 
-                HStack(spacing: 4) {
-
+                countText
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                    // Always one line: with big numbers it shrinks a little instead of wrapping.
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                HStack(spacing: 6) {
+                    // Same colour as the category's segment in the breakdown bar.
+                    Circle()
+                        .fill(analisisCategory.type.color)
+                        .frame(width: 8, height: 8)
                     Text(
-                        "^[\(analisisCategory.photoCount) photo](inflect: true)"
-                    ).font(.subheadline).foregroundStyle(
-                        .secondary
+                        "\(analisisCategory.dataAmount.formatted(.byteCount(style: .file))) to recover"
                     )
-                    if let groupCount = analisisCategory.groupCount {
-                        Text("·").foregroundStyle(
-                            .secondary
-                        ).font(.subheadline)
-                        Text("^[\(groupCount) group](inflect: true)").font(
-                            .subheadline
-                        ).foregroundStyle(
-                            .secondary
-                        )
-                    }
+                    .font(.subheadline).foregroundStyle(
+                        .tint
+                    )
                 }
-                Text(
-                    "\(analisisCategory.dataAmount.formatted(.byteCount(style: .file))) to recover"
-                )
-                .font(.subheadline).foregroundStyle(
-                    .tint
-                )
             }
-            Spacer()
+            // Takes all the free width. A Spacer would add its own spacing and minimum width.
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Text(formattedShare)
+                .fixedSize()
+                .font(.footnote.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .padding(.horizontal, 8)
+                .padding(.vertical, 2)
+                .background(
+                    Color(.tertiarySystemGroupedBackground),
+                    in: .rect(cornerRadius: 10)
+                )
             if isEnabled {
                 Image(systemName: "chevron.right").foregroundStyle(
                     .tertiary
@@ -58,13 +83,15 @@ struct CategoryRowView: View {
     }
 }
 
-#Preview {
+#Preview("Groups, two-digit share") {
     CategoryRowView(
         analisisCategory: AnalysisCategory(
-            type: CategoryType.similarPhotos,
-            photoCount: 20,
-            groupCount: 2,
-            dataAmount: 612000
-        )
+            type: .similarPhotos,
+            photoCount: 12_214,
+            groupCount: 3_061,
+            dataAmount: 1_100_000_000
+        ),
+        share: 0.26
     )
+    .padding(.horizontal, 36)
 }
