@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-enum PermissionRowLeading{
+enum PermissionRowLeading {
     case icon(name: String)
     case number(value: Int)
 }
@@ -29,7 +29,7 @@ struct PermissionRowView: View {
     var iconDrawDelay = 0.0
 
     var body: some View {
-        
+
         HStack(alignment: .top, spacing: 20) {
             switch leadingType {
             case .icon(let name):
@@ -50,7 +50,7 @@ struct PermissionRowView: View {
                     .frame(width: 34, height: 34)
                     .background(.tint.opacity(0.2), in: Circle())
             }
-            
+
             VStack(alignment: .leading) {
                 Text(headline).font(.headline)
                 Text(
@@ -65,6 +65,7 @@ struct PermissionRowView: View {
         Image(systemName: name)
             .font(.system(size: 23))
             .foregroundStyle(.tint)
+            .accessibilityHidden(true)
     }
 }
 

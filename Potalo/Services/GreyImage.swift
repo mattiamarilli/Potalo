@@ -23,15 +23,17 @@ nonisolated struct GreyImage {
 
         var pixels = [UInt8](repeating: 0, count: width * height)
         let isDrawn = pixels.withUnsafeMutableBytes { buffer -> Bool in
-            guard let context = CGContext(
-                data: buffer.baseAddress,
-                width: width,
-                height: height,
-                bitsPerComponent: 8,
-                bytesPerRow: width,
-                space: CGColorSpaceCreateDeviceGray(),
-                bitmapInfo: CGImageAlphaInfo.none.rawValue
-            ) else { return false }
+            guard
+                let context = CGContext(
+                    data: buffer.baseAddress,
+                    width: width,
+                    height: height,
+                    bitsPerComponent: 8,
+                    bytesPerRow: width,
+                    space: CGColorSpaceCreateDeviceGray(),
+                    bitmapInfo: CGImageAlphaInfo.none.rawValue
+                )
+            else { return false }
             context.draw(image, in: CGRect(x: 0, y: 0, width: width, height: height))
             return true
         }
@@ -56,22 +58,27 @@ nonisolated struct GreyImage {
         var laplacianSum = 0.0
         var laplacianSquares = 0.0
         // Structure tensor: the sums that say how the gradients are oriented.
-        var gxx = 0.0, gyy = 0.0, gxy = 0.0
+        var gxx = 0.0
+        var gyy = 0.0
+        var gxy = 0.0
 
         pixels.withUnsafeBufferPointer { p in
             for y in 1..<(height - 1) {
                 for x in 1..<(width - 1) {
                     let i = y * width + x
-                    let up = i - width, down = i + width
+                    let up = i - width
+                    let down = i + width
 
                     let center = Int(p[i])
                     let laplacian = Int(p[i - 1]) + Int(p[i + 1]) + Int(p[up]) + Int(p[down]) - 4 * center
                     laplacianSum += Double(laplacian)
                     laplacianSquares += Double(laplacian * laplacian)
 
-                    let gx = (Int(p[up + 1]) + 2 * Int(p[i + 1]) + Int(p[down + 1]))
+                    let gx =
+                        (Int(p[up + 1]) + 2 * Int(p[i + 1]) + Int(p[down + 1]))
                         - (Int(p[up - 1]) + 2 * Int(p[i - 1]) + Int(p[down - 1]))
-                    let gy = (Int(p[down - 1]) + 2 * Int(p[down]) + Int(p[down + 1]))
+                    let gy =
+                        (Int(p[down - 1]) + 2 * Int(p[down]) + Int(p[down + 1]))
                         - (Int(p[up - 1]) + 2 * Int(p[up]) + Int(p[up + 1]))
                     gxx += Double(gx * gx)
                     gyy += Double(gy * gy)
@@ -86,7 +93,8 @@ nonisolated struct GreyImage {
 
         // (largest - smallest) / (largest + smallest) of the tensor's two eigenvalues.
         let total = gxx + gyy
-        let directionality = total > 0
+        let directionality =
+            total > 0
             ? ((gxx - gyy) * (gxx - gyy) + 4 * gxy * gxy).squareRoot() / total
             : 0
 

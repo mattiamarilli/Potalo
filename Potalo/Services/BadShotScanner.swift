@@ -122,7 +122,9 @@ nonisolated enum BadShotScanner {
             let reasons = reasons(for: measurements)
             #if DEBUG
             // In Xcode's console: the numbers behind each verdict, to tune the thresholds.
-            print("Bad shot? \(reasons.map(\.tag)) sharpness \(Int(measurements.sharpness)) direction \(measurements.edgeDirectionality.formatted(.number.precision(.fractionLength(2)))) luminance \(measurements.meanLuminance.formatted(.number.precision(.fractionLength(2)))) dark \(measurements.darkShare.formatted(.percent.precision(.fractionLength(0)))) bright \(measurements.brightShare.formatted(.percent.precision(.fractionLength(0)))) aesthetics \(measurements.aestheticsScore.map { $0.formatted(.number.precision(.fractionLength(2))) } ?? "–") utility \(measurements.isUtility)  \(id)")
+            print(
+                "Bad shot? \(reasons.map(\.tag)) sharpness \(Int(measurements.sharpness)) direction \(measurements.edgeDirectionality.formatted(.number.precision(.fractionLength(2)))) luminance \(measurements.meanLuminance.formatted(.number.precision(.fractionLength(2)))) dark \(measurements.darkShare.formatted(.percent.precision(.fractionLength(0)))) bright \(measurements.brightShare.formatted(.percent.precision(.fractionLength(0)))) aesthetics \(measurements.aestheticsScore.map { $0.formatted(.number.precision(.fractionLength(2))) } ?? "–") utility \(measurements.isUtility)  \(id)"
+            )
             #endif
             if !reasons.isEmpty {
                 badShots.append(BadShot(photo: PhotoAsset(asset), reasons: reasons))
@@ -133,28 +135,28 @@ nonisolated enum BadShotScanner {
     }
 
     /// Turns the numbers into reasons, most important first.
-    private static func reasons(for m: Measurements) -> [BadShotReason] {
+    private static func reasons(for measurements: Measurements) -> [BadShotReason] {
         var reasons: [BadShotReason] = []
 
-        let isTooDark = m.meanLuminance < maxDarkLuminance && m.darkShare > minDarkShare
+        let isTooDark = measurements.meanLuminance < maxDarkLuminance && measurements.darkShare > minDarkShare
         // A dark photo has few edges anyway: don't also call it blurry or shaky.
         if !isTooDark {
-            if m.sharpness < maxShakySharpness && m.edgeDirectionality > minShakyDirectionality {
+            if measurements.sharpness < maxShakySharpness && measurements.edgeDirectionality > minShakyDirectionality {
                 reasons.append(.shaky)
-            } else if m.sharpness < minSharpness {
+            } else if measurements.sharpness < minSharpness {
                 reasons.append(.blurry)
             }
         }
         if isTooDark {
             reasons.append(.tooDark)
         }
-        if m.meanLuminance > minBrightLuminance || m.brightShare > minBrightShare {
+        if measurements.meanLuminance > minBrightLuminance || measurements.brightShare > minBrightShare {
             reasons.append(.overexposed)
         }
-        if let score = m.aestheticsScore, score < maxAestheticsScore {
+        if let score = measurements.aestheticsScore, score < maxAestheticsScore {
             reasons.append(.unappealing)
         }
-        if m.isUtility {
+        if measurements.isUtility {
             reasons.append(.uninteresting)
         }
         return reasons.sorted()
@@ -164,8 +166,8 @@ nonisolated enum BadShotScanner {
 
     private static func measure(_ asset: PHAsset, context: CIContext) async -> Measurements? {
         guard let (image, orientation) = AnalysisImageLoader.image(of: asset, maxSide: analysisImageSide),
-              let grey = GreyImage(image),
-              let histogram = luminanceHistogram(of: image, context: context)
+            let grey = GreyImage(image),
+            let histogram = luminanceHistogram(of: image, context: context)
         else { return nil }
 
         let edges = grey.edgeMeasurements()
@@ -206,7 +208,7 @@ nonisolated enum BadShotScanner {
         guard let output = histogram.outputImage else { return nil }
 
         // The result is one row of pixels, one per bin.
-        let channelsPerPixel = 4    // red, green, blue, alpha
+        let channelsPerPixel = 4  // red, green, blue, alpha
         let valueCount = histogramBinCount * channelsPerPixel
         var pixels = [Float](repeating: 0, count: valueCount)
         context.render(

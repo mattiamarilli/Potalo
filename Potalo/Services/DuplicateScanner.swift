@@ -89,7 +89,8 @@ nonisolated enum DuplicateScanner {
     /// The files are identical, so the one to keep is the oldest: the original,
     /// rather than the copy made later.
     private static func makeGroup(_ assets: [PHAsset]) -> PhotoGroup {
-        let photos = assets
+        let photos =
+            assets
             .map(PhotoAsset.init)
             .sorted { ($0.creationDate ?? .distantFuture) < ($1.creationDate ?? .distantFuture) }
         return PhotoGroup(photos: photos)

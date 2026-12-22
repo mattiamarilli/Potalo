@@ -8,12 +8,12 @@
 import Foundation
 import SwiftUI
 
-enum CategoryType{
+enum CategoryType {
     case duplicates
     case screenshots
     case similarPhotos
     case badShots
-    
+
     var title: String {
         switch self {
         case .duplicates:
@@ -26,7 +26,7 @@ enum CategoryType{
             "Bad Shots"
         }
     }
-    
+
     /// Identifies the category in the breakdown bar and in its row.
     var color: Color {
         switch self {
@@ -43,11 +43,11 @@ enum CategoryType{
 }
 
 struct AnalysisCategory: Identifiable {
-    var id: CategoryType {type}
+    var id: CategoryType { type }
     let type: CategoryType
     let photoCount: Int
     let groupCount: Int?
     let dataAmount: Int64
     /// Photo shown as the row's thumbnail (`nil` in sample data).
-    var previewAssetID: String? = nil
+    var previewAssetID: String?
 }

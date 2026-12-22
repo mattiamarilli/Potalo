@@ -24,7 +24,8 @@ struct ScreenshotMonth: Identifiable {
             screenshot.creationDate.flatMap { calendar.dateInterval(of: .month, for: $0)?.start }
                 ?? .distantPast
         }
-        return byMonth
+        return
+            byMonth
             .map { ScreenshotMonth(id: $0.key, screenshots: $0.value) }
             .sorted { $0.id > $1.id }
     }

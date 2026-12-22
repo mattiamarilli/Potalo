@@ -81,9 +81,10 @@ struct CategoryRowView: View {
                     in: .rect(cornerRadius: 10)
                 )
             if isEnabled {
-                Image(systemName: "chevron.right").foregroundStyle(
-                    .tertiary
-                ).fontWeight(.bold)
+                Image(systemName: "chevron.right")
+                    .fontWeight(.bold)
+                    .foregroundStyle(.tertiary)
+                    .accessibilityHidden(true)
             }
         }
 

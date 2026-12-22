@@ -1,0 +1,39 @@
+# SwiftLint rules. Run from this folder: swiftlint
+# All the rules: https://realm.github.io/SwiftLint/rule-directory.html
+
+included:
+  - Potalo
+
+# Left to swift-format, which has its own rule for them.
+disabled_rules:
+  - trailing_comma
+
+# Off by default, worth having.
+opt_in_rules:
+  - force_unwrapping          # `value!` crashes when nil: use `if let` / `guard let`
+  - implicitly_unwrapped_optional
+  - empty_count               # `isEmpty` instead of `count == 0`
+  - first_where               # `.first(where:)` instead of `.filter { }.first`
+  - contains_over_filter_count
+  - sorted_first_last         # `.min()` / `.max()` instead of `.sorted().first`
+  - closure_spacing
+  - unneeded_parentheses_in_closure_argument
+  - file_name                 # file named after its type
+  - private_swiftui_state     # `@State` is always private
+  - accessibility_label_for_image
+
+# Sentences in the UI text and `#Preview` data are long: they'd only be noise.
+line_length:
+  warning: 140
+  error: 200
+  ignores_comments: true
+  ignores_urls: true
+  ignores_interpolated_strings: true
+
+identifier_name:
+  # Usual short names in maths and drawing code.
+  excluded: [x, y, id, i, p, up, dx, dy, gx, gy]
+
+# `Color+Hex.swift`: an extension, not a type.
+file_name:
+  suffix_pattern: "\\+.*"

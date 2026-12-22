@@ -55,7 +55,7 @@ struct AssetThumbnailView: View {
         let options = PHImageRequestOptions()
         options.deliveryMode = .highQualityFormat  // one callback, not a blurry one first
         options.resizeMode = .fast
-        options.isNetworkAccessAllowed = true      // the photo may be only in iCloud
+        options.isNetworkAccessAllowed = true  // the photo may be only in iCloud
 
         return await withCheckedContinuation { continuation in
             PHImageManager.default().requestImage(

@@ -16,9 +16,9 @@ struct SelectablePhotoCellView: View {
     let isSelected: Bool
     /// Width / height: 3/5 for screenshots, 1 for square cells.
     var aspectRatio: CGFloat = 1
-    var badge: String? = nil
+    var badge: String?
     /// Dark label on the bottom-left, always shown: why the photo is here.
-    var tag: String? = nil
+    var tag: String?
     /// What VoiceOver calls it: "Screenshot", "Photo"…
     var accessibilityName = "Photo"
     let onToggle: () -> Void
@@ -64,6 +64,7 @@ struct SelectablePhotoCellView: View {
                         // a little before settling.
                         .transition(.scale)
                         .padding(5)
+                        .accessibilityHidden(true)
                 }
             }
             .overlay(alignment: .topLeading) {

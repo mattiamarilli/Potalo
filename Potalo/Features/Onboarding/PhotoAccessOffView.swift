@@ -26,13 +26,21 @@ struct PhotoAccessOffView: View {
             leadingItem: .number(value: 3),
             headline: "Allow access",
             subheadline: "Choose Full Access or Limited Access."
-        )
+        ),
     ]
     let callToAction = "Open Settings"
     let footNote = "When you come back, Potalo picks up where you left off."
 
     var body: some View {
-        PermissionView(illustration: .locked, onCTAClick: onOpenSettingsClick, title: title, subtitle: subtitle, rows: permissionIstructionRows, callToActionText: callToAction, footNote: footNote)
+        PermissionView(
+            illustration: .locked,
+            onCTAClick: onOpenSettingsClick,
+            title: title,
+            subtitle: subtitle,
+            rows: permissionIstructionRows,
+            callToActionText: callToAction,
+            footNote: footNote
+        )
     }
 
 }

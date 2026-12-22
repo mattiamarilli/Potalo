@@ -13,13 +13,16 @@ An iOS app that analyzes your photo library on device and finds **duplicates**, 
 - Duplicates: exact copies (same file, SHA-256), oldest marked Keep, deletable: done
 - Similar Photos: same scene shot in sequence (Vision feature print), best shot by Vision's aesthetics score: done
 - Bad Shots: blurry (Laplacian), shaky (edge directions), too dark / too bright (Core Image histogram), unappealing and uninteresting (Vision aesthetics): done
-- Persistence: to do
+- Settings screen: to do (the button on the home does nothing yet)
+- Persistence: to do (the analysis starts over at every launch)
 
 ## Requirements
 
 - Xcode with the iOS 27.2 SDK or later
 - Swift 6
-- No third-party dependencies (only SwiftUI, Photos, Vision, Core Image, and later SwiftData)
+- [SwiftLint](https://github.com/realm/SwiftLint), only to work on the code: `brew install swiftlint`, then run `swiftlint` from this folder
+- swift-format, included in Xcode: `xcrun swift-format format --in-place --parallel --recursive Potalo`
+- No third-party dependencies (only Apple frameworks: SwiftUI, Photos, Vision, Core Image, CryptoKit, and later SwiftData)
 
 ## Running
 
@@ -98,7 +101,7 @@ Potalo/
 │       ├── PressableButtonStyle.swift button style that shrinks a little while pressed
 │       ├── AssetThumbnailView.swift   thumbnail of a library photo
 │       ├── SelectionBarView.swift     floating bar: selected count, size, Delete
-│       ├── SelectablePhotoCellView.swift  selectable grid cell, optional badge ("Keep")
+│       ├── SelectablePhotoCellView.swift  selectable grid cell, optional badge ("Keep") and tag ("Blurry")
 │       ├── PhotoGridSectionHeaderView.swift  section header of a results grid
 │       ├── LargeTitleHeaderView.swift Home's large title + optional Settings button
 │       ├── ScreenTitleToolbarModifier.swift  Back + title fixed in the navigation bar of pushed screens

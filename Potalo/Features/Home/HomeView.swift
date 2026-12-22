@@ -52,7 +52,8 @@ struct HomeView: View {
             )
             ProgressCardView(
                 headline: "Analyzing your library",
-                description: "\(analysedCount.formatted()) of \(totalCount.formatted()) photos · Newest first. Continues while your iPhone is charging.",
+                description:
+                    "\(analysedCount.formatted()) of \(totalCount.formatted()) photos · Newest first. Continues while your iPhone is charging.",
                 progress: libraryAnalysis.status.progress ?? 0
             )
             .entrance(.fadeUp, delay: progressDelay, isVisible: hasAppeared)

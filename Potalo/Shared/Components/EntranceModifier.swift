@@ -98,6 +98,7 @@ private struct EntrancePreview: View {
             Text("Rise").font(.largeTitle.bold())
                 .entrance(.rise, delay: 0.1, isVisible: isVisible)
             Image(systemName: "gearshape.fill").font(.largeTitle)
+                .accessibilityHidden(true)
                 .entrance(.popIn, delay: 0.2, isVisible: isVisible)
             Text("Slide in").font(.title)
                 .entrance(.slideIn, delay: 0.3, isVisible: isVisible)

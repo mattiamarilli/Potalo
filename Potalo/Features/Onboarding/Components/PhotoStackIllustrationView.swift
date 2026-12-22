@@ -125,25 +125,25 @@ struct PhotoStackIllustrationView: View {
     @KeyframesBuilder<Pose>
     private static var loop: some Keyframes<Pose> {
         KeyframeTrack(\.merge) {
-            LinearKeyframe(0, duration: 1.32)                         // 0 – 22 %
-            LinearKeyframe(1, duration: 1.08, timingCurve: smooth)    // → 40 %
-            LinearKeyframe(1, duration: 2.52)                         // → 82 %
-            LinearKeyframe(0, duration: 0.84, timingCurve: smooth)    // → 96 %
-            LinearKeyframe(0, duration: 0.24)                         // → 100 %
+            LinearKeyframe(0, duration: 1.32)  // 0 – 22 %
+            LinearKeyframe(1, duration: 1.08, timingCurve: smooth)  // → 40 %
+            LinearKeyframe(1, duration: 2.52)  // → 82 %
+            LinearKeyframe(0, duration: 0.84, timingCurve: smooth)  // → 96 %
+            LinearKeyframe(0, duration: 0.24)  // → 100 %
         }
         KeyframeTrack(\.bestScale) {
-            LinearKeyframe(1, duration: 1.8)                          // 0 – 30 %
+            LinearKeyframe(1, duration: 1.8)  // 0 – 30 %
             LinearKeyframe(1.1, duration: 0.96, timingCurve: smooth)  // → 46 %
-            LinearKeyframe(1.1, duration: 2.16)                       // → 82 %
-            LinearKeyframe(1, duration: 0.84, timingCurve: smooth)    // → 96 %
-            LinearKeyframe(1, duration: 0.24)                         // → 100 %
+            LinearKeyframe(1.1, duration: 2.16)  // → 82 %
+            LinearKeyframe(1, duration: 0.84, timingCurve: smooth)  // → 96 %
+            LinearKeyframe(1, duration: 0.24)  // → 100 %
         }
         KeyframeTrack(\.check) {
-            LinearKeyframe(0, duration: 2.4)                          // 0 – 40 %
-            LinearKeyframe(1, duration: 0.6, timingCurve: bouncy)     // → 50 %
-            LinearKeyframe(1, duration: 1.92)                         // → 82 %
-            LinearKeyframe(0, duration: 0.48, timingCurve: bouncy)    // → 90 %
-            LinearKeyframe(0, duration: 0.6)                          // → 100 %
+            LinearKeyframe(0, duration: 2.4)  // 0 – 40 %
+            LinearKeyframe(1, duration: 0.6, timingCurve: bouncy)  // → 50 %
+            LinearKeyframe(1, duration: 1.92)  // → 82 %
+            LinearKeyframe(0, duration: 0.48, timingCurve: bouncy)  // → 90 %
+            LinearKeyframe(0, duration: 0.6)  // → 100 %
         }
     }
 }

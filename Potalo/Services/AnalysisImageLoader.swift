@@ -16,7 +16,7 @@ nonisolated enum AnalysisImageLoader {
     /// `nil` if it isn't on the device (e.g. only in iCloud): the scan tries again next time.
     static func image(of asset: PHAsset, maxSide: CGFloat) -> (CGImage, CGImagePropertyOrientation)? {
         let options = PHImageRequestOptions()
-        options.isSynchronous = true          // the scanners are already off the main thread
+        options.isSynchronous = true  // the scanners are already off the main thread
         options.deliveryMode = .highQualityFormat
         options.resizeMode = .fast
         options.isNetworkAccessAllowed = false

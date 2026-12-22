@@ -11,7 +11,7 @@ enum AnalysisStatus {
     case completed(totalCount: Int, lastUpdate: Date)
     case inProgress(analysedCount: Int, totalCount: Int)
     case emptyLibrary
-    
+
     var progress: Double? {
         switch self {
         case .completed:

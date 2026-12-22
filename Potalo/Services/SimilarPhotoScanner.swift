@@ -64,9 +64,38 @@ nonisolated enum SimilarPhotoScanner {
         let assets = PHAsset.fetchAssets(with: .image, options: options)
 
         var cache = Cache()
-        var candidates: [Candidate] = []
-
         // 1. A feature print for every photo.
+        let candidates = await findCandidates(
+            in: assets,
+            excluding: excludedIDs,
+            oldCache: oldCache,
+            newCache: &cache,
+            onProgress: onProgress
+        )
+
+        // 2. Photos that look alike, together. 3. In each group, the best shot first.
+        var groups: [PhotoGroup] = []
+        for assetsInGroup in groupLookalikes(candidates) {
+            if Task.isCancelled { break }
+            groups.append(await rankGroup(assetsInGroup, oldCache: oldCache, newCache: &cache))
+        }
+
+        groups.sort { ($0.best.creationDate ?? .distantPast) > ($1.best.creationDate ?? .distantPast) }
+        return Result(groups: groups, cache: cache)
+    }
+
+    // MARK: - Steps
+
+    /// The photos to compare, with their feature print: from `oldCache` when it's there,
+    /// otherwise made now. `newCache` is `inout`: the function writes in the caller's variable.
+    private static func findCandidates(
+        in assets: PHFetchResult<PHAsset>,
+        excluding excludedIDs: Set<PhotoAsset.ID>,
+        oldCache: Cache,
+        newCache: inout Cache,
+        onProgress: (@MainActor @Sendable (Int) -> Void)?
+    ) async -> [Candidate] {
+        var candidates: [Candidate] = []
         for index in 0..<assets.count {
             if Task.isCancelled { break }
             if let onProgress, index.isMultiple(of: 20) {
@@ -82,7 +111,7 @@ nonisolated enum SimilarPhotoScanner {
                 featurePrint = await makeFeaturePrint(of: asset)
             }
             if let featurePrint {
-                cache.featurePrints[id] = featurePrint
+                newCache.featurePrints[id] = featurePrint
                 candidates.append(
                     Candidate(
                         asset: asset,
@@ -93,43 +122,47 @@ nonisolated enum SimilarPhotoScanner {
                 )
             }
         }
+        return candidates
+    }
 
-        // 2. Walk the photos in time order and group the ones that look alike.
-        var groupsOfAssets: [[PHAsset]] = []
+    /// Walks the photos in time order and groups the ones that look alike.
+    private static func groupLookalikes(_ candidates: [Candidate]) -> [[PHAsset]] {
+        var groups: [[PHAsset]] = []
         var current: [Candidate] = []
         for candidate in candidates {
             if belongs(candidate, to: current) {
                 current.append(candidate)
             } else {
-                if current.count > 1 { groupsOfAssets.append(current.map(\.asset)) }
+                if current.count > 1 { groups.append(current.map(\.asset)) }
                 current = [candidate]
             }
         }
-        if current.count > 1 { groupsOfAssets.append(current.map(\.asset)) }
+        if current.count > 1 { groups.append(current.map(\.asset)) }
+        return groups
+    }
 
-        // 3. In each group, the best shot first: Vision's aesthetics score
-        // (sharpness, exposure, composition…). Only for grouped photos: it's slow.
-        var groups: [PhotoGroup] = []
-        for assetsInGroup in groupsOfAssets {
-            if Task.isCancelled { break }
-            var scored: [(asset: PHAsset, score: Float)] = []
-            for asset in assetsInGroup {
-                let id = asset.localIdentifier
-                var score = oldCache.scores[id]
-                if score == nil {
-                    score = await aestheticsScore(of: asset)
-                }
-                cache.scores[id] = score
-                scored.append((asset, score ?? -1))
+    /// Puts the best shot first, by Vision's aesthetics score (sharpness, exposure,
+    /// composition…). Only for grouped photos: it's slow.
+    private static func rankGroup(
+        _ assets: [PHAsset],
+        oldCache: Cache,
+        newCache: inout Cache
+    ) async -> PhotoGroup {
+        var scored: [(asset: PHAsset, score: Float)] = []
+        for asset in assets {
+            let id = asset.localIdentifier
+            var score = oldCache.scores[id]
+            if score == nil {
+                score = await aestheticsScore(of: asset)
             }
-            let photos = scored
-                .sorted { $0.score > $1.score }
-                .map { PhotoAsset($0.asset) }
-            groups.append(PhotoGroup(photos: photos))
+            newCache.scores[id] = score
+            scored.append((asset, score ?? -1))
         }
-
-        groups.sort { ($0.best.creationDate ?? .distantPast) > ($1.best.creationDate ?? .distantPast) }
-        return Result(groups: groups, cache: cache)
+        let photos =
+            scored
+            .sorted { $0.score > $1.score }
+            .map { PhotoAsset($0.asset) }
+        return PhotoGroup(photos: photos)
     }
 
     /// A photo joins the current group only if it was taken shortly after the last one,
@@ -137,8 +170,8 @@ nonisolated enum SimilarPhotoScanner {
     /// (Checking only one of them let in photos that resembled one member but not the others.)
     private static func belongs(_ candidate: Candidate, to group: [Candidate]) -> Bool {
         guard let last = group.last,
-              candidate.date.timeIntervalSince(last.date) <= maxTimeGap,
-              candidate.isLandscape == last.isLandscape
+            candidate.date.timeIntervalSince(last.date) <= maxTimeGap,
+            candidate.isLandscape == last.isLandscape
         else { return false }
 
         // `allSatisfy` stops at the first photo that is too different.
@@ -149,7 +182,9 @@ nonisolated enum SimilarPhotoScanner {
             #if DEBUG
             // In Xcode's console: the distances of the photos that were compared, to
             // tune `maxDistance` on real photos.
-            print("Similar? \(distance <= maxDistance ? "yes" : "no ") distance \(distance.formatted(.number.precision(.fractionLength(2))))  \(member.asset.localIdentifier) ↔ \(candidate.asset.localIdentifier)")
+            print(
+                "Similar? \(distance <= maxDistance ? "yes" : "no ") distance \(distance.formatted(.number.precision(.fractionLength(2))))  \(member.asset.localIdentifier) ↔ \(candidate.asset.localIdentifier)"
+            )
             #endif
             return distance <= maxDistance
         }

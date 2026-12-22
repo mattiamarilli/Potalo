@@ -46,6 +46,7 @@ struct ProgressCardView: View {
                     Image(systemName: "checkmark.circle.fill")
                         .font(.title3)
                         .foregroundStyle(.white, .green)
+                        .accessibilityHidden(true)
                 } else {
                     SpinnerView()
                 }

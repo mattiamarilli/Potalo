@@ -12,7 +12,7 @@ import SwiftUI
 /// Pushed screens use `.screenTitleToolbar(_:)` instead, which keeps Back on screen.
 struct LargeTitleHeaderView: View {
     let title: String
-    var onSettingsClick: (() -> Void)? = nil
+    var onSettingsClick: (() -> Void)?
 
     /// Entrance: the title rises, the buttons pop in.
     @State private var hasAppeared = false

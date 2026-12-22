@@ -76,12 +76,13 @@ struct RootView: View {
     private func deletePhotos(_ ids: Set<PhotoAsset.ID>, from category: CategoryType) async {
         do {
             try await analyzer.deletePhotos(ids)
-            let isCategoryEmpty = switch category {
-            case .screenshots: analyzer.screenshots.isEmpty
-            case .duplicates: analyzer.duplicateGroups.isEmpty
-            case .similarPhotos: analyzer.similarGroups.isEmpty
-            case .badShots: analyzer.badShots.isEmpty
-            }
+            let isCategoryEmpty =
+                switch category {
+                case .screenshots: analyzer.screenshots.isEmpty
+                case .duplicates: analyzer.duplicateGroups.isEmpty
+                case .similarPhotos: analyzer.similarGroups.isEmpty
+                case .badShots: analyzer.badShots.isEmpty
+                }
             if isCategoryEmpty {
                 navigationPath.removeAll()
             }
