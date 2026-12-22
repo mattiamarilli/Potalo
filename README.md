@@ -12,13 +12,14 @@ An iOS app that analyzes your photo library on device and finds **duplicates**, 
 - Results stay in sync when photos change in other apps: done
 - Duplicates: exact copies (same file, SHA-256), oldest marked Keep, deletable: done
 - Similar Photos: same scene shot in sequence (Vision feature print), best shot by Vision's aesthetics score: done
-- Bad Shots (hidden until implemented), persistence: to do
+- Bad Shots: blurry (Laplacian), shaky (edge directions), too dark / too bright (Core Image histogram), unappealing and uninteresting (Vision aesthetics): done
+- Persistence: to do
 
 ## Requirements
 
 - Xcode with the iOS 27.2 SDK or later
 - Swift 6
-- No third-party dependencies (only SwiftUI, Photos, and later Vision and SwiftData)
+- No third-party dependencies (only SwiftUI, Photos, Vision, Core Image, and later SwiftData)
 
 ## Running
 
@@ -58,6 +59,12 @@ Potalo/
 │   │       ├── LibraryAnalysis.swift      analysis model + sample data for previews
 │   │       ├── AnalysisStatus.swift       analysis state (in progress, completed, empty)
 │   │       └── AnalysisCategory.swift     a found category and its type
+│   ├── BadShots/
+│   │   ├── BadShotsView.swift         grid of bad shots with their reason, filter segments, selection
+│   │   └── Models/
+│   │       ├── BadShot.swift          a photo and why it is a bad shot + samples
+│   │       ├── BadShotReason.swift    blurry, shaky, dark, too bright, unappealing, uninteresting
+│   │       └── BadShotFilter.swift    the segments above the grid
 │   ├── PhotoGroups/
 │   │   └── PhotoGroupsView.swift      groups of photos (Duplicates, Similar Photos), best marked Keep
 │   └── Screenshots/
@@ -68,6 +75,9 @@ Potalo/
 │   ├── LibraryAnalyzer.swift      runs the analysis, publishes LibraryAnalysis (@Observable)
 │   ├── DuplicateScanner.swift     finds exact copies: same file size, then SHA-256
 │   ├── SimilarPhotoScanner.swift  finds similar shots with Vision (feature print + aesthetics)
+│   ├── BadShotScanner.swift       finds bad shots (Vision, Core Image, edge analysis)
+│   ├── GreyImage.swift            grey pixels of a photo + Laplacian / Sobel edge measurements
+│   ├── AnalysisImageLoader.swift  loads a small copy of a photo for the analyses
 │   ├── PhotoAsset+PhotoKit.swift  builds a PhotoAsset from a PHAsset (file size)
 │   ├── PhotoDeleter.swift         deletes photos with PhotoKit
 │   ├── PhotoLibraryChanges.swift  notifies when the photo library changes (AsyncStream)

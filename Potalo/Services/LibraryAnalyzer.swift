@@ -22,12 +22,16 @@ final class LibraryAnalyzer {
     private(set) var duplicateGroups: [PhotoGroup] = []
     /// The groups of similar photos found, newest first: the Similar Photos screen shows these.
     private(set) var similarGroups: [PhotoGroup] = []
+    /// The bad shots found, newest first: the Bad Shots screen shows these.
+    private(set) var badShots: [BadShot] = []
 
     /// SHA-256 computed so far: after a library change, files already hashed aren't read again.
     /// `@ObservationIgnored`: no view shows it, so changing it shouldn't redraw anything.
     @ObservationIgnored private var hashes: DuplicateScanner.KnownHashes = [:]
     /// Vision results computed so far: after a library change only new photos are analysed.
     @ObservationIgnored private var similarCache = SimilarPhotoScanner.Cache()
+    /// Bad-shot measurements so far: after a library change only new photos are measured.
+    @ObservationIgnored private var badShotCache = BadShotScanner.Cache()
     /// A scan is running; if the library changes meanwhile, one more scan runs after it.
     @ObservationIgnored private var isScanning = false
     @ObservationIgnored private var needsAnotherScan = false
@@ -59,6 +63,7 @@ final class LibraryAnalyzer {
         screenshots.removeAll { ids.contains($0.id) }
         duplicateGroups = duplicateGroups.compactMap { $0.removing(ids) }
         similarGroups = similarGroups.compactMap { $0.removing(ids) }
+        badShots.removeAll { ids.contains($0.id) }
         rebuildCategories()
         if case .completed(let totalCount, _) = analysis.status {
             analysis.status = .completed(totalCount: totalCount - ids.count, lastUpdate: .now)
@@ -89,6 +94,7 @@ final class LibraryAnalyzer {
             screenshots = []
             duplicateGroups = []
             similarGroups = []
+            badShots = []
             rebuildCategories()
             analysis.status = .emptyLibrary
             return
@@ -110,32 +116,59 @@ final class LibraryAnalyzer {
         duplicateGroups = duplicates.groups
         rebuildCategories()
 
-        // Similar photos are the slow part (Vision looks at every photo): the progress
-        // follows them. Screenshots count as already checked.
+        // Similar photos and bad shots are the slow parts: each looks at every photo
+        // that isn't a screenshot, so each counts for half of those in the progress.
+        // Screenshots count as already checked.
         let screenshotCount = screenshots.count
-        var onProgress: (@MainActor @Sendable (Int) -> Void)?
-        if showsProgress {
-            onProgress = { [weak self] checked in
-                self?.analysis.status = .inProgress(
-                    analysedCount: screenshotCount + checked,
-                    totalCount: photoCount
-                )
-            }
-        }
+        let halfOfTheOthers = (photoCount - screenshotCount) / 2
+
         // The copies in Duplicates are left out: their space is already counted there.
         let duplicateCopies = Set(duplicateGroups.flatMap { $0.others.map(\.id) })
         let similar = await SimilarPhotoScanner.scan(
             excluding: duplicateCopies,
             cache: similarCache,
-            onProgress: onProgress
+            onProgress: progressHandler(showsProgress, photoCount: photoCount, alreadyChecked: screenshotCount)
+        )
+        guard !Task.isCancelled else { return }
+        similarCache = similar.cache
+        similarGroups = similar.groups
+        rebuildCategories()
+
+        // Photos already suggested for deletion (duplicate copies, similar shots that
+        // aren't the best) are left out, so the same space isn't counted twice.
+        let similarOthers = similarGroups.flatMap { $0.others.map(\.id) }
+        let badShotScan = await BadShotScanner.scan(
+            excluding: duplicateCopies.union(similarOthers),
+            cache: badShotCache,
+            onProgress: progressHandler(
+                showsProgress,
+                photoCount: photoCount,
+                alreadyChecked: screenshotCount + halfOfTheOthers
+            )
         )
         guard !Task.isCancelled else { return }
 
         // No `await` between these lines: the UI never sees one without the others.
-        similarCache = similar.cache
-        similarGroups = similar.groups
+        badShotCache = badShotScan.cache
+        badShots = badShotScan.badShots
         rebuildCategories()
         analysis.status = .completed(totalCount: photoCount, lastUpdate: .now)
+    }
+
+    /// The progress callback for one of the slow scans: each photo it checks counts
+    /// as half a photo, on top of `alreadyChecked`. `nil` (no progress) for quiet updates.
+    private func progressHandler(
+        _ showsProgress: Bool,
+        photoCount: Int,
+        alreadyChecked: Int
+    ) -> (@MainActor @Sendable (Int) -> Void)? {
+        guard showsProgress else { return nil }
+        return { [weak self] checked in
+            self?.analysis.status = .inProgress(
+                analysedCount: alreadyChecked + checked / 2,
+                totalCount: photoCount
+            )
+        }
     }
 
     /// Rebuilds the Home's categories from the current results.
@@ -172,6 +205,17 @@ final class LibraryAnalyzer {
                     groupCount: similarGroups.count,
                     dataAmount: similarGroups.reduce(0) { $0 + $1.recoverableBytes },
                     previewAssetID: similarGroups.first?.best.id
+                )
+            )
+        }
+        if !badShots.isEmpty {
+            categories.append(
+                AnalysisCategory(
+                    type: .badShots,
+                    photoCount: badShots.count,
+                    groupCount: nil,
+                    dataAmount: badShots.reduce(0) { $0 + $1.photo.fileSize },
+                    previewAssetID: badShots.first?.id
                 )
             )
         }

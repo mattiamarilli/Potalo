@@ -9,13 +9,16 @@ import SwiftUI
 
 /// One photo in a results grid. Tapping it selects or deselects it for deletion.
 /// Selected photos get a white veil and a blue check; a `badge` (e.g. "Keep")
-/// is shown on the top-left when the photo is not selected.
+/// is shown on the top-left when the photo is not selected, a `tag` (e.g. "Blurry")
+/// on the bottom-left all the time.
 struct SelectablePhotoCellView: View {
     let photo: PhotoAsset
     let isSelected: Bool
     /// Width / height: 3/5 for screenshots, 1 for square cells.
     var aspectRatio: CGFloat = 1
     var badge: String? = nil
+    /// Dark label on the bottom-left, always shown: why the photo is here.
+    var tag: String? = nil
     /// What VoiceOver calls it: "Screenshot", "Photo"…
     var accessibilityName = "Photo"
     let onToggle: () -> Void
@@ -67,6 +70,22 @@ struct SelectablePhotoCellView: View {
                         .padding(6)
                 }
             }
+            .overlay(alignment: .bottomLeading) {
+                if let tag {
+                    Text(tag)
+                        .font(.caption)
+                        .fontWeight(.semibold)
+                        .foregroundStyle(.white)
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.7)
+                        .padding(.horizontal, 7)
+                        .frame(height: 20)
+                        .background(.black.opacity(0.62), in: .rect(cornerRadius: 6))
+                        .padding(6)
+                        // Leaves room for the check on the bottom-right.
+                        .padding(.trailing, 28)
+                }
+            }
             .contentShape(.rect)
             // Animates the veil, the check and the badge when the selection changes.
             .animation(reduceMotion ? nil : .spring(duration: 0.4, bounce: 0.5), value: isSelected)
@@ -83,6 +102,7 @@ struct SelectablePhotoCellView: View {
         SelectablePhotoCellView(photo: PhotoAsset.samples[0], isSelected: false, badge: "Keep", onToggle: {})
         SelectablePhotoCellView(photo: PhotoAsset.samples[1], isSelected: true, onToggle: {})
         SelectablePhotoCellView(photo: PhotoAsset.samples[2], isSelected: true, aspectRatio: 3 / 5, onToggle: {})
+        SelectablePhotoCellView(photo: PhotoAsset.samples[3], isSelected: true, tag: "Blurry", onToggle: {})
     }
     .frame(width: 300)
     .padding()

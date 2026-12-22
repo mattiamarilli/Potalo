@@ -6,7 +6,6 @@
 //
 
 import Photos
-import UIKit
 import Vision
 
 /// Finds similar photos: shots of the same scene taken one after the other
@@ -157,52 +156,14 @@ nonisolated enum SimilarPhotoScanner {
     // MARK: - Vision
 
     private static func makeFeaturePrint(of asset: PHAsset) async -> FeaturePrintObservation? {
-        guard let (image, orientation) = image(of: asset) else { return nil }
+        guard let (image, orientation) = AnalysisImageLoader.image(of: asset, maxSide: 384) else { return nil }
         return try? await GenerateImageFeaturePrintRequest().perform(on: image, orientation: orientation)
     }
 
     private static func aestheticsScore(of asset: PHAsset) async -> Float? {
-        guard let (image, orientation) = image(of: asset) else { return nil }
+        guard let (image, orientation) = AnalysisImageLoader.image(of: asset, maxSide: 384) else { return nil }
         let observation = try? await CalculateImageAestheticsScoresRequest()
             .perform(on: image, orientation: orientation)
         return observation?.overallScore
-    }
-
-    /// A small version of the photo (Vision shrinks it anyway), or `nil` if it isn't
-    /// on the device (e.g. only in iCloud): it will be tried again on the next scan.
-    private static func image(of asset: PHAsset) -> (CGImage, CGImagePropertyOrientation)? {
-        let options = PHImageRequestOptions()
-        options.isSynchronous = true          // we are already off the main thread
-        options.deliveryMode = .highQualityFormat
-        options.resizeMode = .fast
-        options.isNetworkAccessAllowed = false
-
-        var image: UIImage?
-        PHImageManager.default().requestImage(
-            for: asset,
-            targetSize: CGSize(width: 384, height: 384),
-            contentMode: .aspectFit,
-            options: options
-        ) { result, _ in
-            image = result
-        }
-
-        guard let image, let cgImage = image.cgImage else { return nil }
-        return (cgImage, orientation(of: image))
-    }
-
-    /// `UIImage` and Vision name the same orientations differently.
-    private static func orientation(of image: UIImage) -> CGImagePropertyOrientation {
-        switch image.imageOrientation {
-        case .up: .up
-        case .down: .down
-        case .left: .left
-        case .right: .right
-        case .upMirrored: .upMirrored
-        case .downMirrored: .downMirrored
-        case .leftMirrored: .leftMirrored
-        case .rightMirrored: .rightMirrored
-        @unknown default: .up
-        }
     }
 }

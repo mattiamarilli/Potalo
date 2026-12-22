@@ -80,7 +80,7 @@ struct RootView: View {
             case .screenshots: analyzer.screenshots.isEmpty
             case .duplicates: analyzer.duplicateGroups.isEmpty
             case .similarPhotos: analyzer.similarGroups.isEmpty
-            case .badShots: true
+            case .badShots: analyzer.badShots.isEmpty
             }
             if isCategoryEmpty {
                 navigationPath.removeAll()
@@ -115,8 +115,10 @@ struct RootView: View {
                 onDeleteClick: { await deletePhotos($0, from: .similarPhotos) }
             )
         case .badShots:
-            // Hidden from the Home until it is implemented.
-            ContentUnavailableView(category.title, systemImage: "hammer")
+            BadShotsView(
+                badShots: analyzer.badShots,
+                onDeleteClick: { await deletePhotos($0, from: .badShots) }
+            )
         }
     }
 }
