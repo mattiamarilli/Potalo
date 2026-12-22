@@ -21,6 +21,7 @@ struct HomeView: View {
     private let progressDelay = 0.08
     private let resultsDelay = 0.14
 
+    private let title = "Potalo Analysis"
     private let blockSpacing: CGFloat = 20
 
     var body: some View {
@@ -29,7 +30,7 @@ struct HomeView: View {
             VStack(alignment: .leading, spacing: blockSpacing) {
                 // The header is part of the content (not the navigation bar),
                 // so it gets the same horizontal padding as the body.
-                LargeTitleHeaderView(title: "Analysis", onSettingsClick: onSettingsClick)
+                LargeTitleHeaderView(title: title, onSettingsClick: onSettingsClick)
                 content
             }
             .padding(.horizontal, Metrics.screenPadding)
@@ -37,7 +38,7 @@ struct HomeView: View {
         }
         .background(Color(.systemGroupedBackground))
         // Still set: pushed screens use it for their back button.
-        .navigationTitle("Analysis")
+        .navigationTitle(title)
         .toolbarVisibility(.hidden, for: .navigationBar)
         .onAppear { hasAppeared = true }
     }
@@ -70,18 +71,15 @@ struct HomeView: View {
                 .entrance(.fadeUp, delay: resultsDelay, isVisible: hasAppeared)
             }
 
-        case .completed(let totalCount, let lastUpdate):
+        // One branch for both, so the results stay in place when an update starts or ends.
+        case .completed, .updating:
             if libraryAnalysis.hasResults {
                 recoverableSpace(
                     caption: "can be recovered. Nothing is deleted without your confirmation."
                 )
             }
-            ProgressCardView(
-                headline: "Analysis complete",
-                description: "\(totalCount.formatted()) photos analyzed · Updated \(lastUpdate.formatted(.relative(presentation: .named)))",
-                progress: 1
-            )
-            .entrance(.fadeUp, delay: progressDelay, isVisible: hasAppeared)
+            resultsStatusCard
+                .entrance(.fadeUp, delay: progressDelay, isVisible: hasAppeared)
             if libraryAnalysis.hasResults {
                 categoryList
                     .entrance(.fadeUp, delay: resultsDelay, isVisible: hasAppeared)
@@ -97,6 +95,46 @@ struct HomeView: View {
             EmptyLibraryView(onManagePhotoAccessClick: onManagePhotoAccessClick)
                 .entrance(.fadeUp, isVisible: hasAppeared)
         }
+    }
+
+    /// "Analysis complete", or "Checking new photos" while an update runs.
+    private var resultsStatusCard: some View {
+        ProgressCardView(
+            headline: isUpdating ? "Checking new photos" : "Analysis complete",
+            description: resultsStatusDescription,
+            progress: isUpdating ? updateProgress : 1
+        )
+        // The card starts afresh, so its bar grows from zero at every update.
+        .id(isUpdating)
+    }
+
+    private var isUpdating: Bool {
+        if case .updating = libraryAnalysis.status { true } else { false }
+    }
+
+    /// Never quite 1 while the update runs: the card would show it as complete.
+    private var updateProgress: Double {
+        min(libraryAnalysis.status.progress ?? 0, 0.99)
+    }
+
+    private var resultsStatusDescription: String {
+        switch libraryAnalysis.status {
+        case .updating(let analysedCount, let totalCount):
+            return "\(analysedCount.formatted()) of \(newPhotos(totalCount))"
+        case .completed(let totalCount, let lastUpdate):
+            let checked =
+                libraryAnalysis.newPhotoCount > 0
+                ? "\(newPhotos(libraryAnalysis.newPhotoCount)) checked"
+                : "\(totalCount.formatted()) photos analyzed"
+            return "\(checked) · Updated \(lastUpdate.formatted(.relative(presentation: .named)))"
+        case .inProgress, .emptyLibrary:
+            return ""
+        }
+    }
+
+    /// "1 new photo", "40 new photos".
+    private func newPhotos(_ count: Int) -> String {
+        count == 1 ? "1 new photo" : "\(count.formatted()) new photos"
     }
 
     /// Names only the categories that were looked for.
@@ -125,6 +163,17 @@ struct HomeView: View {
         CategoryListView(
             analysis: libraryAnalysis,
             onCategoryClick: onCategoryClick
+        )
+    }
+}
+
+#Preview("Checking new photos") {
+    NavigationStack {
+        HomeView(
+            libraryAnalysis: .sampleUpdating,
+            onCategoryClick: { print("Clicked \($0.title)") },
+            onManagePhotoAccessClick: {},
+            onSettingsClick: {}
         )
     }
 }

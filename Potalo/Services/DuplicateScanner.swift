@@ -30,12 +30,12 @@ nonisolated enum DuplicateScanner {
         let hashes: KnownHashes
     }
 
-    /// `onProgress` gets how many photos have been checked so far (every 100 photos).
+    /// New hashes are saved in `store` as they are computed.
     /// Screenshots are skipped: they have their own category.
     @concurrent
     static func scan(
         knownHashes: KnownHashes,
-        onProgress: (@MainActor @Sendable (Int) -> Void)? = nil
+        store: AnalysisStore?
     ) async -> Result {
         let options = PHFetchOptions()
         options.predicate = NSPredicate(
@@ -54,25 +54,20 @@ nonisolated enum DuplicateScanner {
             if size > 0 {
                 assetsBySize[size, default: []].append(asset)
             }
-
-            if let onProgress, index.isMultiple(of: 100) {
-                await onProgress(index)
-            }
         }
 
         // 2. SHA-256 of the photos that share their size with another.
-        var hashes: KnownHashes = [:]
+        var hashes = knownHashes
         var assetsByHash: [Data: [PHAsset]] = [:]
         for sameSize in assetsBySize.values where sameSize.count > 1 {
             for asset in sameSize {
                 if Task.isCancelled { break }
                 let id = asset.localIdentifier
-                var hash = knownHashes[id]
-                if hash == nil {
-                    hash = await sha256(of: asset)
-                }
-                if let hash {
+                if hashes[id] == nil, let hash = await sha256(of: asset) {
                     hashes[id] = hash
+                    await store?.save(hash: hash, for: asset)
+                }
+                if let hash = hashes[id] {
                     assetsByHash[hash, default: []].append(asset)
                 }
             }

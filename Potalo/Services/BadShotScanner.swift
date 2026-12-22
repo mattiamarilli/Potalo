@@ -27,7 +27,7 @@ import Vision
 nonisolated enum BadShotScanner {
 
     /// What was measured on one photo. Raw numbers, not yet judged.
-    struct Measurements: Sendable {
+    struct Measurements: Codable, Sendable {
         /// Vision, -1 (bad) … 1 (good). `nil` if Vision failed.
         var aestheticsScore: Float?
         var isUtility = false
@@ -81,12 +81,14 @@ nonisolated enum BadShotScanner {
 
     /// `excludedIDs`: photos to leave out (already suggested for deletion by Duplicates
     /// or Similar Photos, so the same space isn't counted twice). Screenshots are skipped:
-    /// they have their own category. `onProgress` gets how many photos have been checked.
+    /// they have their own category. New measurements are saved in `store` as they are made.
+    /// `onProgress` gets how many photos have been checked, and how many of them measured.
     @concurrent
     static func scan(
         excluding excludedIDs: Set<PhotoAsset.ID>,
         cache oldCache: Cache,
-        onProgress: (@MainActor @Sendable (Int) -> Void)? = nil
+        store: AnalysisStore?,
+        onProgress: @MainActor @Sendable (_ checked: Int, _ analysed: Int) -> Void
     ) async -> Result {
         let options = PHFetchOptions()
         options.predicate = NSPredicate(
@@ -99,25 +101,23 @@ nonisolated enum BadShotScanner {
         // `NSNull` as working colour space: Core Image keeps the pixel values as they are
         // (no conversion to linear light), so 0.5 is a mid grey as the eye sees it.
         let context = CIContext(options: [.workingColorSpace: NSNull()])
-        var cache = Cache()
+        var cache = oldCache
         var badShots: [BadShot] = []
+        var analysedCount = 0
 
         for index in 0..<assets.count {
             if Task.isCancelled { break }
-            if let onProgress, index.isMultiple(of: 20) {
-                await onProgress(index)
-            }
-
             let asset = assets.object(at: index)
             let id = asset.localIdentifier
             guard !excludedIDs.contains(id) else { continue }
 
-            var measurements = oldCache[id]
-            if measurements == nil {
-                measurements = await measure(asset, context: context)
+            if cache[id] == nil, let measurements = await measure(asset, context: context) {
+                cache[id] = measurements
+                await store?.save(measurements: measurements, for: asset)
+                analysedCount += 1
+                await onProgress(index + 1, analysedCount)
             }
-            guard let measurements else { continue }
-            cache[id] = measurements
+            guard let measurements = cache[id] else { continue }
 
             let reasons = reasons(for: measurements)
             #if DEBUG

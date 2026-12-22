@@ -89,14 +89,7 @@ struct RootView: View {
     private func deletePhotos(_ ids: Set<PhotoAsset.ID>, from category: CategoryType) async {
         do {
             try await analyzer.deletePhotos(ids)
-            let isCategoryEmpty =
-                switch category {
-                case .screenshots: analyzer.screenshots.isEmpty
-                case .duplicates: analyzer.duplicateGroups.isEmpty
-                case .similarPhotos: analyzer.similarGroups.isEmpty
-                case .badShots: analyzer.badShots.isEmpty
-                }
-            if isCategoryEmpty {
+            if analyzer.results.isEmpty(category) {
                 navigationPath.removeAll()
             }
         } catch {
@@ -110,27 +103,27 @@ struct RootView: View {
         case .duplicates:
             PhotoGroupsView(
                 title: category.title,
-                groups: analyzer.duplicateGroups,
+                groups: analyzer.results.duplicateGroups,
                 emptyTitle: "No Duplicates",
                 emptySystemImage: "square.on.square",
                 onDeleteClick: { await deletePhotos($0, from: .duplicates) }
             )
         case .screenshots:
             ScreenshotsView(
-                screenshots: analyzer.screenshots,
+                screenshots: analyzer.results.screenshots,
                 onDeleteClick: { await deletePhotos($0, from: .screenshots) }
             )
         case .similarPhotos:
             PhotoGroupsView(
                 title: category.title,
-                groups: analyzer.similarGroups,
+                groups: analyzer.results.similarGroups,
                 emptyTitle: "No Similar Photos",
                 emptySystemImage: "square.stack",
                 onDeleteClick: { await deletePhotos($0, from: .similarPhotos) }
             )
         case .badShots:
             BadShotsView(
-                badShots: analyzer.badShots,
+                badShots: analyzer.results.badShots,
                 onDeleteClick: { await deletePhotos($0, from: .badShots) }
             )
         }

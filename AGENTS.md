@@ -9,7 +9,7 @@ Potalo is a SwiftUI iOS app that finds duplicates, screenshots, similar photos a
 - **Use standard Swift and SwiftUI as much as possible.** Prefer built-in components, modifiers, system styles and Apple frameworks over custom implementations: they are simpler, look native, and come with accessibility, Dynamic Type and dark mode for free. Write custom code only when the standard API can't do the job.
 - **Extract reusable components.** When a piece of UI is repeated, or is self-contained enough to stand on its own, make it a separate View (e.g. `PermissionRowView`, `ProgressCardView`, `CategoryRowView`) instead of duplicating code or growing a single large `body`.
 - Swift 6, SwiftUI, deployment target iOS 27.2. No third-party dependencies.
-- Apple frameworks: Photos (PhotoKit), Vision, Core Image, CryptoKit; later SwiftData.
+- Apple frameworks: Photos (PhotoKit), Vision, Core Image, CryptoKit, SwiftData.
 - One type per file, file named after the type.
 - Code is organized **by feature**:
   - `Potalo/App/`: app entry point and `RootView`.

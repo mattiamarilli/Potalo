@@ -9,7 +9,7 @@ import Foundation
 
 /// Photos that belong together: exact copies (Duplicates) or shots of the same scene
 /// (Similar Photos). The first one is the best: the one Potalo suggests keeping.
-nonisolated struct PhotoGroup: Identifiable, Sendable {
+nonisolated struct PhotoGroup: Identifiable, Codable, Sendable {
     /// Best first. Always at least 2 photos.
     let photos: [PhotoAsset]
 

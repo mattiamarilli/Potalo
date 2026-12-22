@@ -19,6 +19,11 @@ nonisolated extension PhotoAsset {
         )
     }
 
+    /// When the photo was last modified; `distantPast` if PhotoKit doesn't know.
+    static func modificationDate(of asset: PHAsset) -> Date {
+        asset.modificationDate ?? .distantPast
+    }
+
     /// Size on disk of the asset's original photo.
     /// "fileSize" is not a documented key, but it is the common way to read it.
     static func fileSize(of asset: PHAsset) -> Int64 {

@@ -45,13 +45,16 @@ nonisolated enum SimilarPhotoScanner {
     /// `excludedIDs`: photos to leave out (the copies already in Duplicates, so the same
     /// space isn't counted twice). Screenshots are skipped: they have their own category.
     /// `maxDistance`: feature prints closer than this are the same scene.
-    /// `onProgress` gets how many photos have been checked so far.
+    /// New Vision results are saved in `store` as they are computed.
+    /// `onProgress` gets how many photos have been checked so far, and how many of them
+    /// had to go through Vision.
     @concurrent
     static func scan(
         excluding excludedIDs: Set<PhotoAsset.ID>,
         maxDistance: Double,
         cache oldCache: Cache,
-        onProgress: (@MainActor @Sendable (Int) -> Void)? = nil
+        store: AnalysisStore?,
+        onProgress: @MainActor @Sendable (_ checked: Int, _ analysed: Int) -> Void
     ) async -> Result {
         let options = PHFetchOptions()
         options.predicate = NSPredicate(
@@ -62,13 +65,13 @@ nonisolated enum SimilarPhotoScanner {
         options.sortDescriptors = [NSSortDescriptor(key: "creationDate", ascending: true)]
         let assets = PHAsset.fetchAssets(with: .image, options: options)
 
-        var cache = Cache()
+        var cache = oldCache
         // 1. A feature print for every photo.
         let candidates = await findCandidates(
             in: assets,
             excluding: excludedIDs,
-            oldCache: oldCache,
-            newCache: &cache,
+            cache: &cache,
+            store: store,
             onProgress: onProgress
         )
 
@@ -76,7 +79,7 @@ nonisolated enum SimilarPhotoScanner {
         var groups: [PhotoGroup] = []
         for assetsInGroup in groupLookalikes(candidates, maxDistance: maxDistance) {
             if Task.isCancelled { break }
-            groups.append(await rankGroup(assetsInGroup, oldCache: oldCache, newCache: &cache))
+            groups.append(await rankGroup(assetsInGroup, cache: &cache, store: store))
         }
 
         groups.sort { ($0.best.creationDate ?? .distantPast) > ($1.best.creationDate ?? .distantPast) }
@@ -85,32 +88,30 @@ nonisolated enum SimilarPhotoScanner {
 
     // MARK: - Steps
 
-    /// The photos to compare, with their feature print: from `oldCache` when it's there,
-    /// otherwise made now. `newCache` is `inout`: the function writes in the caller's variable.
+    /// The photos to compare, with their feature print: from `cache` when it's there,
+    /// otherwise made now. `cache` is `inout`: the function writes in the caller's variable.
     private static func findCandidates(
         in assets: PHFetchResult<PHAsset>,
         excluding excludedIDs: Set<PhotoAsset.ID>,
-        oldCache: Cache,
-        newCache: inout Cache,
-        onProgress: (@MainActor @Sendable (Int) -> Void)?
+        cache: inout Cache,
+        store: AnalysisStore?,
+        onProgress: @MainActor @Sendable (_ checked: Int, _ analysed: Int) -> Void
     ) async -> [Candidate] {
         var candidates: [Candidate] = []
+        var analysedCount = 0
         for index in 0..<assets.count {
             if Task.isCancelled { break }
-            if let onProgress, index.isMultiple(of: 20) {
-                await onProgress(index)
-            }
-
             let asset = assets.object(at: index)
             let id = asset.localIdentifier
             guard !excludedIDs.contains(id), let date = asset.creationDate else { continue }
 
-            var featurePrint = oldCache.featurePrints[id]
-            if featurePrint == nil {
-                featurePrint = await makeFeaturePrint(of: asset)
+            if cache.featurePrints[id] == nil, let featurePrint = await makeFeaturePrint(of: asset) {
+                cache.featurePrints[id] = featurePrint
+                await store?.save(featurePrint: featurePrint, for: asset)
+                analysedCount += 1
+                await onProgress(index + 1, analysedCount)
             }
-            if let featurePrint {
-                newCache.featurePrints[id] = featurePrint
+            if let featurePrint = cache.featurePrints[id] {
                 candidates.append(
                     Candidate(
                         asset: asset,
@@ -144,18 +145,17 @@ nonisolated enum SimilarPhotoScanner {
     /// composition…). Only for grouped photos: it's slow.
     private static func rankGroup(
         _ assets: [PHAsset],
-        oldCache: Cache,
-        newCache: inout Cache
+        cache: inout Cache,
+        store: AnalysisStore?
     ) async -> PhotoGroup {
         var scored: [(asset: PHAsset, score: Float)] = []
         for asset in assets {
             let id = asset.localIdentifier
-            var score = oldCache.scores[id]
-            if score == nil {
-                score = await aestheticsScore(of: asset)
+            if cache.scores[id] == nil, let score = await aestheticsScore(of: asset) {
+                cache.scores[id] = score
+                await store?.save(aestheticsScore: score, for: asset)
             }
-            newCache.scores[id] = score
-            scored.append((asset, score ?? -1))
+            scored.append((asset, cache.scores[id] ?? -1))
         }
         let photos =
             scored

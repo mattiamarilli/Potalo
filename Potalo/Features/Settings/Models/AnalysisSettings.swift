@@ -8,7 +8,7 @@
 import Foundation
 
 /// What the user chose in Settings. Saved in `UserDefaults`, as JSON.
-struct AnalysisSettings: Codable, Equatable {
+nonisolated struct AnalysisSettings: Codable, Equatable, Sendable {
     /// The categories to look for. The others are skipped and hidden from the Home.
     var enabledCategories = Set(CategoryType.allCases)
     var similarPhotosSensitivity = SimilarPhotosSensitivity.medium
@@ -23,6 +23,11 @@ struct AnalysisSettings: Codable, Equatable {
             let settings = try? JSONDecoder().decode(AnalysisSettings.self, from: data)
         else { return AnalysisSettings() }
         return settings
+    }
+
+    /// Whether an analysis with these settings finds the same things as with `other`.
+    func findsTheSame(as other: AnalysisSettings) -> Bool {
+        enabledCategories == other.enabledCategories && similarPhotosSensitivity == other.similarPhotosSensitivity
     }
 
     func save() {

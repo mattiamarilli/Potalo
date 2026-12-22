@@ -9,7 +9,7 @@ import Foundation
 
 /// A photo that looks badly taken, and why.
 /// `nonisolated` + `Sendable`: it is created by the background scan and used by the UI.
-nonisolated struct BadShot: Identifiable, Sendable {
+nonisolated struct BadShot: Identifiable, Codable, Sendable {
     let photo: PhotoAsset
     /// Never empty, most important first.
     let reasons: [BadShotReason]

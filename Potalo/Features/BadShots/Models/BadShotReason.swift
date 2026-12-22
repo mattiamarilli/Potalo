@@ -9,8 +9,9 @@ import Foundation
 
 /// Why a photo looks like a bad shot. Each one comes from a different check
 /// (see `BadShotScanner`). The cases are in order of importance: the first one
-/// a photo has is the one shown on its cell.
-nonisolated enum BadShotReason: Int, CaseIterable, Comparable, Sendable {
+/// a photo has is the one shown on its cell. They are saved by number: if the order
+/// changes, change `AnalysisStore.version` and the saved results too.
+nonisolated enum BadShotReason: Int, CaseIterable, Codable, Comparable, Sendable {
     /// Out of focus: few sharp details (Laplacian).
     case blurry
     /// Moved while shooting: details smeared in one direction (edge analysis).

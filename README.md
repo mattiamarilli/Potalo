@@ -6,7 +6,7 @@ An iOS app that analyzes your photo library on device and finds **duplicates**, 
 
 - Welcome screen and photo permission request: done
 - "Photo Access Is Off" screen with a link to Settings: done
-- "Analysis" home screen (all 5 states, with previews): done
+- "Potalo Analysis" home screen (all states, with previews): done
 - Screenshots: real count, size and thumbnail from PhotoKit: done
 - Screenshots screen: grid by month with selection, Delete (to Recently Deleted): done
 - Results stay in sync when photos change in other apps: done
@@ -14,7 +14,7 @@ An iOS app that analyzes your photo library on device and finds **duplicates**, 
 - Similar Photos: same scene shot in sequence (Vision feature print), best shot by Vision's aesthetics score: done
 - Bad Shots: blurry (Laplacian), shaky (edge directions), too dark / too bright (Core Image histogram), unappealing and uninteresting (Vision aesthetics): done
 - Settings screen: categories to look for, similar photos sensitivity, automatic analysis of new photos: done (analysis while charging, help and privacy policy: to do)
-- Persistence: to do (the analysis starts over at every launch)
+- Persistence: results and per-photo analysis are saved on device; at launch only new and edited photos are analyzed, and the Home shows "Checking new photos": done
 
 ## Requirements
 
@@ -22,7 +22,7 @@ An iOS app that analyzes your photo library on device and finds **duplicates**, 
 - Swift 6
 - [SwiftLint](https://github.com/realm/SwiftLint), only to work on the code: `brew install swiftlint`, then run `swiftlint` from this folder
 - swift-format, included in Xcode: `xcrun swift-format format --in-place --parallel --recursive Potalo`
-- No third-party dependencies (only Apple frameworks: SwiftUI, Photos, Vision, Core Image, CryptoKit, and later SwiftData)
+- No third-party dependencies (only Apple frameworks: SwiftUI, Photos, Vision, Core Image, CryptoKit, SwiftData)
 
 ## Running
 
@@ -52,7 +52,7 @@ Potalo/
 │   │       ├── PhotoStackIllustrationView.swift  three-photo illustration (animated on Welcome)
 │   │       └── IllustrationPhotoCardView.swift   one drawn photo of the illustration
 │   ├── Home/
-│   │   ├── HomeView.swift           "Analysis" screen (all states)
+│   │   ├── HomeView.swift           "Potalo Analysis" screen (all states)
 │   │   ├── Components/
 │   │   │   ├── CategoryListView.swift     card that groups the category rows
 │   │   │   ├── CategoryRowView.swift      category row (Duplicates, Screenshots…)
@@ -64,7 +64,7 @@ Potalo/
 │   │   │   └── EmptyLibraryView.swift     home content for an empty library
 │   │   └── Models/
 │   │       ├── LibraryAnalysis.swift      analysis model + sample data for previews
-│   │       ├── AnalysisStatus.swift       analysis state (in progress, completed, empty)
+│   │       ├── AnalysisStatus.swift       analysis state (in progress, completed, updating, empty)
 │   │       └── AnalysisCategory.swift     a found category and its type
 │   ├── BadShots/
 │   │   ├── BadShotsView.swift         grid of bad shots with their reason, filter segments, selection
@@ -84,6 +84,13 @@ Potalo/
 │       └── Models/
 │           └── ScreenshotMonth.swift  screenshots grouped by month
 ├── Services/
+│   ├── AnalysisFolder.swift       where the analysis is saved (Application Support/Analysis)
+│   ├── AnalysisResults.swift      what was found, by category
+│   ├── SavedResults.swift         results of the last analysis, saved as JSON
+│   ├── AnalysisCache.swift        what is known about each photo, in memory
+│   ├── AnalysisStore.swift        the same, saved with SwiftData (actor, off the main thread)
+│   ├── PhotoAnalysisRecord.swift  SwiftData model: one row per photo
+│   ├── PhotoLibraryHistory.swift  tells if the library changed while the app was closed
 │   ├── LibraryAnalyzer.swift      runs the analysis, publishes LibraryAnalysis (@Observable)
 │   ├── DuplicateScanner.swift     finds exact copies: same file size, then SHA-256
 │   ├── SimilarPhotoScanner.swift  finds similar shots with Vision (feature print + aesthetics)

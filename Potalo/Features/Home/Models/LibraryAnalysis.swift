@@ -10,6 +10,8 @@ import Foundation
 struct LibraryAnalysis {
     var status: AnalysisStatus
     var analysisCategories: [AnalysisCategory]
+    /// How many new photos the last update checked; 0 after a full analysis.
+    var newPhotoCount = 0
 
     var totalBytes: Int64 {
         analysisCategories.reduce(0) { partial, category in
@@ -77,6 +79,12 @@ extension LibraryAnalysis {
     /// 2c · Complete, with results
     static let sampleCompleted = LibraryAnalysis(
         status: .completed(totalCount: 18_402, lastUpdate: .now),
+        analysisCategories: sampleCategories
+    )
+
+    /// Results in place, checking the photos added since
+    static let sampleUpdating = LibraryAnalysis(
+        status: .updating(analysedCount: 12, totalCount: 40),
         analysisCategories: sampleCategories
     )
 

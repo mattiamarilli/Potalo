@@ -10,7 +10,7 @@ import Foundation
 /// One photo in the library (a screenshot, a duplicate…): just the values the app needs,
 /// not the PhotoKit object.
 /// `nonisolated` + `Sendable`: it is created by the background scan and used by the UI.
-nonisolated struct PhotoAsset: Identifiable, Hashable, Sendable {
+nonisolated struct PhotoAsset: Identifiable, Hashable, Codable, Sendable {
     /// PhotoKit's `localIdentifier`, used to load the thumbnail and, later, to delete it.
     let id: String
     let creationDate: Date?

@@ -7,7 +7,7 @@
 
 import SwiftUI
 
-extension Color {
+nonisolated extension Color {
     /// A colour from a hex number: `Color(hex: 0x3D8BD9)`.
     init(hex: UInt32) {
         // Two hex digits per channel: shift the channel to the end, keep its 8 bits.

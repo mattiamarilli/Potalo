@@ -23,6 +23,9 @@ struct LargeTitleHeaderView: View {
             Text(title)
                 .font(.largeTitle)
                 .fontWeight(.bold)
+                // On one line next to the button, also on small iPhones or with larger text.
+                .lineLimit(1)
+                .minimumScaleFactor(0.75)
                 .accessibilityAddTraits(.isHeader)
                 .entrance(.rise, delay: entranceDelay, isVisible: hasAppeared)
             Spacer()
@@ -36,7 +39,7 @@ struct LargeTitleHeaderView: View {
 }
 
 #Preview {
-    LargeTitleHeaderView(title: "Analysis", onSettingsClick: { print("Settings") })
+    LargeTitleHeaderView(title: "Potalo Analysis", onSettingsClick: { print("Settings") })
         .padding(.horizontal, Metrics.screenPadding)
         .frame(maxHeight: .infinity, alignment: .top)
         .background(Color(.systemGroupedBackground))

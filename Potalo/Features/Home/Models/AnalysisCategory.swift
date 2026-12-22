@@ -9,7 +9,7 @@ import Foundation
 import SwiftUI
 
 /// The raw value is saved in the settings: don't rename the cases.
-enum CategoryType: String, CaseIterable, Codable {
+nonisolated enum CategoryType: String, CaseIterable, Codable, Sendable {
     case duplicates
     case similarPhotos
     case screenshots
