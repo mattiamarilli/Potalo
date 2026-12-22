@@ -30,9 +30,6 @@ nonisolated enum SimilarPhotoScanner {
         let cache: Cache
     }
 
-    /// Feature prints closer than this are the same scene. Found by trying:
-    /// lower = stricter (fewer, tighter groups), higher = looser.
-    private static let maxDistance = 0.4
     /// Photos further apart in time than this are never in the same group.
     private static let maxTimeGap: TimeInterval = 60
     /// Longest side, in pixels, of the image given to Vision: small is enough, and faster.
@@ -47,10 +44,12 @@ nonisolated enum SimilarPhotoScanner {
 
     /// `excludedIDs`: photos to leave out (the copies already in Duplicates, so the same
     /// space isn't counted twice). Screenshots are skipped: they have their own category.
+    /// `maxDistance`: feature prints closer than this are the same scene.
     /// `onProgress` gets how many photos have been checked so far.
     @concurrent
     static func scan(
         excluding excludedIDs: Set<PhotoAsset.ID>,
+        maxDistance: Double,
         cache oldCache: Cache,
         onProgress: (@MainActor @Sendable (Int) -> Void)? = nil
     ) async -> Result {
@@ -75,7 +74,7 @@ nonisolated enum SimilarPhotoScanner {
 
         // 2. Photos that look alike, together. 3. In each group, the best shot first.
         var groups: [PhotoGroup] = []
-        for assetsInGroup in groupLookalikes(candidates) {
+        for assetsInGroup in groupLookalikes(candidates, maxDistance: maxDistance) {
             if Task.isCancelled { break }
             groups.append(await rankGroup(assetsInGroup, oldCache: oldCache, newCache: &cache))
         }
@@ -126,11 +125,11 @@ nonisolated enum SimilarPhotoScanner {
     }
 
     /// Walks the photos in time order and groups the ones that look alike.
-    private static func groupLookalikes(_ candidates: [Candidate]) -> [[PHAsset]] {
+    private static func groupLookalikes(_ candidates: [Candidate], maxDistance: Double) -> [[PHAsset]] {
         var groups: [[PHAsset]] = []
         var current: [Candidate] = []
         for candidate in candidates {
-            if belongs(candidate, to: current) {
+            if belongs(candidate, to: current, maxDistance: maxDistance) {
                 current.append(candidate)
             } else {
                 if current.count > 1 { groups.append(current.map(\.asset)) }
@@ -168,7 +167,7 @@ nonisolated enum SimilarPhotoScanner {
     /// A photo joins the current group only if it was taken shortly after the last one,
     /// has the same orientation, and looks like **every** photo already in the group.
     /// (Checking only one of them let in photos that resembled one member but not the others.)
-    private static func belongs(_ candidate: Candidate, to group: [Candidate]) -> Bool {
+    private static func belongs(_ candidate: Candidate, to group: [Candidate], maxDistance: Double) -> Bool {
         guard let last = group.last,
             candidate.date.timeIntervalSince(last.date) <= maxTimeGap,
             candidate.isLandscape == last.isLandscape
@@ -181,7 +180,7 @@ nonisolated enum SimilarPhotoScanner {
             }
             #if DEBUG
             // In Xcode's console: the distances of the photos that were compared, to
-            // tune `maxDistance` on real photos.
+            // tune `SimilarPhotosSensitivity` on real photos.
             print(
                 "Similar? \(distance <= maxDistance ? "yes" : "no ") distance \(distance.formatted(.number.precision(.fractionLength(2))))  \(member.asset.localIdentifier) ↔ \(candidate.asset.localIdentifier)"
             )

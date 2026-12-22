@@ -11,7 +11,7 @@ import SwiftUI
 struct RootView: View {
     @Environment(\.openURL) private var openURL
     @State private var analyzer = LibraryAnalyzer()
-    @State private var navigationPath: [CategoryType] = []
+    @State private var navigationPath: [Route] = []
     @State private var deleteErrorMessage: String?
     @State private var photoPermission = PHPhotoLibrary.authorizationStatus(
         for: .readWrite
@@ -38,16 +38,25 @@ struct RootView: View {
         case .restricted, .denied:
             PhotoAccessOffView(onOpenSettingsClick: onOpenSettingsClick)
         case .authorized, .limited:
-            // `path` is the stack of open screens: appending a category pushes its screen.
+            // `path` is the stack of open screens: appending a route pushes its screen.
             NavigationStack(path: $navigationPath) {
                 HomeView(
                     libraryAnalysis: analyzer.analysis,
-                    onCategoryClick: { navigationPath.append($0) },
+                    settings: analyzer.settings,
+                    onCategoryClick: { navigationPath.append(.category($0)) },
                     onManagePhotoAccessClick: onOpenSettingsClick,
-                    onSettingsClick: {}  // TODO: open the Settings screen
+                    onSettingsClick: { navigationPath.append(.settings) }
                 )
-                .navigationDestination(for: CategoryType.self) { category in
-                    categoryScreen(for: category)
+                .navigationDestination(for: Route.self) { route in
+                    switch route {
+                    case .category(let category):
+                        categoryScreen(for: category)
+                    case .settings:
+                        SettingsView(
+                            settings: $analyzer.settings,
+                            photoAccess: photoPermission == .limited ? "Limited access" : "Full access"
+                        )
+                    }
                 }
             }
             // Starts the analysis when access is granted. On the stack, not on HomeView,
@@ -56,6 +65,10 @@ struct RootView: View {
             // Runs while the stack is on screen; SwiftUI cancels it when it goes away,
             // which stops the observation.
             .task { await analyzer.observeLibraryChanges() }
+            .onChange(of: analyzer.settings) { oldSettings, newSettings in
+                newSettings.save()
+                Task { await analyzer.settingsDidChange(from: oldSettings) }
+            }
             // Shown when `deleteErrorMessage` is set; dismissing it sets it back to nil.
             .alert(
                 "Couldn’t Delete Photos",

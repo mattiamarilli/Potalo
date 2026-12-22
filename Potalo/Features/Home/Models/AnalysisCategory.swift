@@ -8,10 +8,11 @@
 import Foundation
 import SwiftUI
 
-enum CategoryType {
+/// The raw value is saved in the settings: don't rename the cases.
+enum CategoryType: String, CaseIterable, Codable {
     case duplicates
-    case screenshots
     case similarPhotos
+    case screenshots
     case badShots
 
     var title: String {

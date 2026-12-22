@@ -13,7 +13,7 @@ Potalo is a SwiftUI iOS app that finds duplicates, screenshots, similar photos a
 - One type per file, file named after the type.
 - Code is organized **by feature**:
   - `Potalo/App/`: app entry point and `RootView`.
-  - `Potalo/Features/<Feature>/`: one folder per screen or flow (`Onboarding`, `Home`, `Screenshots`, `PhotoGroups`, `BadShots`, later `Settings`…), with the main views at its root, plus `Components/` for views used only by that feature and `Models/` for its data types.
+  - `Potalo/Features/<Feature>/`: one folder per screen or flow (`Onboarding`, `Home`, `Screenshots`, `PhotoGroups`, `BadShots`, `Settings`), with the main views at its root, plus `Components/` for views used only by that feature and `Models/` for its data types.
   - `Potalo/Services/`: non-UI logic (PhotoKit queries, analysis), e.g. `LibraryAnalyzer`, `ScreenshotScanner`, `BadShotScanner`.
   - `Potalo/Shared/Models/`: data types used by more than one feature (e.g. `PhotoAsset`).
   - `Potalo/Shared/Components/`: generic views that don't belong to a single feature (e.g. `LargeTitleHeaderView`, `EmptyStateCardView`). A view specific to one feature stays in that feature's `Components/`.

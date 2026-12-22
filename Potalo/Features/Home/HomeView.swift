@@ -9,6 +9,7 @@ import SwiftUI
 
 struct HomeView: View {
     let libraryAnalysis: LibraryAnalysis
+    var settings = AnalysisSettings()
     let onCategoryClick: (CategoryType) -> Void
     let onManagePhotoAccessClick: () -> Void
     let onSettingsClick: () -> Void
@@ -87,7 +88,7 @@ struct HomeView: View {
             } else {
                 EmptyStateCardView(
                     title: "Nothing Found",
-                    description: "No duplicates, screenshots, similar photos or bad shots. New photos are checked automatically."
+                    description: nothingFoundDescription
                 )
                 .entrance(.fadeUp, delay: resultsDelay, isVisible: hasAppeared)
             }
@@ -96,6 +97,16 @@ struct HomeView: View {
             EmptyLibraryView(onManagePhotoAccessClick: onManagePhotoAccessClick)
                 .entrance(.fadeUp, isVisible: hasAppeared)
         }
+    }
+
+    /// Names only the categories that were looked for.
+    private var nothingFoundDescription: String {
+        let names = CategoryType.allCases
+            .filter { settings.enabledCategories.contains($0) }
+            .map { $0.title.lowercased() }
+            .formatted(.list(type: .or))
+        let newPhotos = settings.analyzesNewPhotosAutomatically ? " New photos are checked automatically." : ""
+        return "No \(names).\(newPhotos)"
     }
 
     /// The big number, with the breakdown by category once there are results.

@@ -24,6 +24,8 @@ final class LibraryAnalyzer {
     private(set) var similarGroups: [PhotoGroup] = []
     /// The bad shots found, newest first: the Bad Shots screen shows these.
     private(set) var badShots: [BadShot] = []
+    /// The user's choices, edited in Settings. After a change, call `settingsDidChange`.
+    var settings = AnalysisSettings.load()
 
     /// SHA-256 computed so far: after a library change, files already hashed aren't read again.
     /// `@ObservationIgnored`: no view shows it, so changing it shouldn't redraw anything.
@@ -35,6 +37,8 @@ final class LibraryAnalyzer {
     /// A scan is running; if the library changes meanwhile, one more scan runs after it.
     @ObservationIgnored private var isScanning = false
     @ObservationIgnored private var needsAnotherScan = false
+    /// Whether that next scan shows its progress in the Home.
+    @ObservationIgnored private var nextScanShowsProgress = false
 
     /// First analysis: shows "Analyzing your library", with its progress, while it runs.
     func analyze() async {
@@ -48,9 +52,29 @@ final class LibraryAnalyzer {
             // Changes often come in bursts (e.g. iCloud sync): wait a moment so that
             // a burst becomes one update instead of many.
             try? await Task.sleep(for: .milliseconds(500))
-            // Updates quietly, without going back to "Analyzing your library".
-            await scan(showsProgress: false)
+            if settings.analyzesNewPhotosAutomatically {
+                // Updates quietly, without going back to "Analyzing your library".
+                await scan(showsProgress: false)
+            } else {
+                // No analysis, but photos deleted in other apps must not stay in the results.
+                await removeMissingPhotos()
+            }
         }
+    }
+
+    /// Applies new settings: hides the categories turned off at once, then updates the
+    /// results. It's quick for what was already analysed, thanks to the caches.
+    func settingsDidChange(from oldSettings: AnalysisSettings) async {
+        rebuildCategories()
+
+        var oldWithoutAutomatic = oldSettings
+        oldWithoutAutomatic.analyzesNewPhotosAutomatically = settings.analyzesNewPhotosAutomatically
+        let onlyAutomaticChanged = oldWithoutAutomatic == settings
+        if onlyAutomaticChanged && !settings.analyzesNewPhotosAutomatically { return }
+
+        // A category turned on may need a full analysis: show the progress.
+        let hasNewCategory = !settings.enabledCategories.isSubset(of: oldSettings.enabledCategories)
+        await scan(showsProgress: hasNewCategory)
     }
 
     /// Deletes the given photos (iOS asks the user to confirm first), then updates
@@ -59,7 +83,21 @@ final class LibraryAnalyzer {
     func deletePhotos(_ ids: Set<PhotoAsset.ID>) async throws {
         let result = try await PhotoDeleter.delete(assetIDs: ids)
         guard result == .deleted else { return }
+        removeFromResults(ids)
+    }
 
+    /// Takes out of the results the photos that are no longer in the library.
+    private func removeMissingPhotos() async {
+        let shownPhotos =
+            screenshots + duplicateGroups.flatMap(\.photos) + similarGroups.flatMap(\.photos) + badShots.map(\.photo)
+        let shownIDs = Set(shownPhotos.map(\.id))
+        let missingIDs = shownIDs.subtracting(await Self.existingIDs(among: shownIDs))
+        if !missingIDs.isEmpty {
+            removeFromResults(missingIDs)
+        }
+    }
+
+    private func removeFromResults(_ ids: Set<PhotoAsset.ID>) {
         screenshots.removeAll { ids.contains($0.id) }
         duplicateGroups = duplicateGroups.compactMap { $0.removing(ids) }
         similarGroups = similarGroups.compactMap { $0.removing(ids) }
@@ -77,13 +115,17 @@ final class LibraryAnalyzer {
     private func scan(showsProgress: Bool) async {
         if isScanning {
             needsAnotherScan = true
+            nextScanShowsProgress = nextScanShowsProgress || showsProgress
             return
         }
         isScanning = true
         defer { isScanning = false }
 
+        nextScanShowsProgress = showsProgress
         repeat {
+            let showsProgress = nextScanShowsProgress
             needsAnotherScan = false
+            nextScanShowsProgress = false
             await scanLibrary(showsProgress: showsProgress)
         } while needsAnotherScan && !Task.isCancelled
     }
@@ -105,74 +147,99 @@ final class LibraryAnalyzer {
             analysis.status = .inProgress(analysedCount: 0, totalCount: photoCount)
         }
 
+        // The settings as they are now: if they change meanwhile, another scan follows.
+        let settings = settings
+
         // Screenshots and duplicates are quick: they show up first.
-        screenshots = await ScreenshotScanner.scan()
+        screenshots = settings.enabledCategories.contains(.screenshots) ? await ScreenshotScanner.scan() : []
         rebuildCategories()
 
-        let duplicates = await DuplicateScanner.scan(knownHashes: hashes)
-        // A cancelled scan stopped half way: keep the previous results.
+        if settings.enabledCategories.contains(.duplicates) {
+            let duplicates = await DuplicateScanner.scan(knownHashes: hashes)
+            // A cancelled scan stopped half way: keep the previous results.
+            guard !Task.isCancelled else { return }
+            hashes = duplicates.hashes
+            duplicateGroups = duplicates.groups
+        } else {
+            duplicateGroups = []
+        }
+        rebuildCategories()
+
+        await scanSlowCategories(settings: settings, showsProgress: showsProgress, photoCount: photoCount)
         guard !Task.isCancelled else { return }
-        hashes = duplicates.hashes
-        duplicateGroups = duplicates.groups
-        rebuildCategories()
-
-        // Similar photos and bad shots are the slow parts: each looks at every photo
-        // that isn't a screenshot, so each counts for half of those in the progress.
-        // Screenshots count as already checked.
-        let screenshotCount = screenshots.count
-        let halfOfTheOthers = (photoCount - screenshotCount) / 2
-
-        // The copies in Duplicates are left out: their space is already counted there.
-        let duplicateCopies = Set(duplicateGroups.flatMap { $0.others.map(\.id) })
-        let similar = await SimilarPhotoScanner.scan(
-            excluding: duplicateCopies,
-            cache: similarCache,
-            onProgress: progressHandler(showsProgress, photoCount: photoCount, alreadyChecked: screenshotCount)
-        )
-        guard !Task.isCancelled else { return }
-        similarCache = similar.cache
-        similarGroups = similar.groups
-        rebuildCategories()
-
-        // Photos already suggested for deletion (duplicate copies, similar shots that
-        // aren't the best) are left out, so the same space isn't counted twice.
-        let similarOthers = similarGroups.flatMap { $0.others.map(\.id) }
-        let badShotScan = await BadShotScanner.scan(
-            excluding: duplicateCopies.union(similarOthers),
-            cache: badShotCache,
-            onProgress: progressHandler(
-                showsProgress,
-                photoCount: photoCount,
-                alreadyChecked: screenshotCount + halfOfTheOthers
-            )
-        )
-        guard !Task.isCancelled else { return }
-
-        // No `await` between these lines: the UI never sees one without the others.
-        badShotCache = badShotScan.cache
-        badShots = badShotScan.badShots
-        rebuildCategories()
         analysis.status = .completed(totalCount: photoCount, lastUpdate: .now)
     }
 
-    /// The progress callback for one of the slow scans: each photo it checks counts
-    /// as half a photo, on top of `alreadyChecked`. `nil` (no progress) for quiet updates.
+    /// Similar photos and bad shots: each looks at every photo that isn't a screenshot,
+    /// so when both are on each counts for half of those in the progress.
+    /// Screenshots count as already checked.
+    private func scanSlowCategories(settings: AnalysisSettings, showsProgress: Bool, photoCount: Int) async {
+        let findsSimilarPhotos = settings.enabledCategories.contains(.similarPhotos)
+        let findsBadShots = settings.enabledCategories.contains(.badShots)
+        let scansPerPhoto = findsSimilarPhotos && findsBadShots ? 2 : 1
+        let screenshotCount = screenshots.count
+
+        // The copies in Duplicates are left out: their space is already counted there.
+        let duplicateCopies = Set(duplicateGroups.flatMap { $0.others.map(\.id) })
+        if findsSimilarPhotos {
+            let similar = await SimilarPhotoScanner.scan(
+                excluding: duplicateCopies,
+                maxDistance: settings.similarPhotosSensitivity.maxDistance,
+                cache: similarCache,
+                onProgress: showsProgress
+                    ? progressHandler(photoCount: photoCount, alreadyChecked: screenshotCount, scansPerPhoto: scansPerPhoto)
+                    : nil
+            )
+            guard !Task.isCancelled else { return }
+            similarCache = similar.cache
+            similarGroups = similar.groups
+        } else {
+            similarGroups = []
+        }
+        rebuildCategories()
+
+        if findsBadShots {
+            // Photos already suggested for deletion (duplicate copies, similar shots that
+            // aren't the best) are left out, so the same space isn't counted twice.
+            let similarOthers = similarGroups.flatMap { $0.others.map(\.id) }
+            let checkedBySimilar = findsSimilarPhotos ? (photoCount - screenshotCount) / scansPerPhoto : 0
+            let badShotScan = await BadShotScanner.scan(
+                excluding: duplicateCopies.union(similarOthers),
+                cache: badShotCache,
+                onProgress: showsProgress
+                    ? progressHandler(
+                        photoCount: photoCount,
+                        alreadyChecked: screenshotCount + checkedBySimilar,
+                        scansPerPhoto: scansPerPhoto
+                    )
+                    : nil
+            )
+            guard !Task.isCancelled else { return }
+            badShotCache = badShotScan.cache
+            badShots = badShotScan.badShots
+        } else {
+            badShots = []
+        }
+        rebuildCategories()
+    }
+
+    /// The progress callback for one of the slow scans: each photo it checks counts as
+    /// 1 / `scansPerPhoto`, on top of `alreadyChecked`.
     private func progressHandler(
-        _ showsProgress: Bool,
         photoCount: Int,
-        alreadyChecked: Int
-    ) -> (@MainActor @Sendable (Int) -> Void)? {
-        guard showsProgress else { return nil }
-        return { [weak self] checked in
+        alreadyChecked: Int,
+        scansPerPhoto: Int
+    ) -> @MainActor @Sendable (Int) -> Void {
+        { [weak self] checked in
             self?.analysis.status = .inProgress(
-                analysedCount: alreadyChecked + checked / 2,
+                analysedCount: alreadyChecked + checked / scansPerPhoto,
                 totalCount: photoCount
             )
         }
     }
 
     /// Rebuilds the Home's categories from the current results.
-    /// A category with nothing in it is left out.
+    /// A category with nothing in it, or turned off in Settings, is left out.
     private func rebuildCategories() {
         var categories: [AnalysisCategory] = []
         if !duplicateGroups.isEmpty {
@@ -219,7 +286,17 @@ final class LibraryAnalyzer {
                 )
             )
         }
-        analysis.analysisCategories = categories
+        // A category just turned off disappears at once, before the next scan.
+        analysis.analysisCategories = categories.filter { settings.enabledCategories.contains($0.type) }
+    }
+
+    @concurrent
+    private nonisolated static func existingIDs(among ids: Set<PhotoAsset.ID>) async -> Set<PhotoAsset.ID> {
+        var existingIDs: Set<PhotoAsset.ID> = []
+        PHAsset.fetchAssets(withLocalIdentifiers: Array(ids), options: nil).enumerateObjects { asset, _, _ in
+            existingIDs.insert(asset.localIdentifier)
+        }
+        return existingIDs
     }
 
     @concurrent

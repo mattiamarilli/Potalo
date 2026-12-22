@@ -13,7 +13,7 @@ An iOS app that analyzes your photo library on device and finds **duplicates**, 
 - Duplicates: exact copies (same file, SHA-256), oldest marked Keep, deletable: done
 - Similar Photos: same scene shot in sequence (Vision feature print), best shot by Vision's aesthetics score: done
 - Bad Shots: blurry (Laplacian), shaky (edge directions), too dark / too bright (Core Image histogram), unappealing and uninteresting (Vision aesthetics): done
-- Settings screen: to do (the button on the home does nothing yet)
+- Settings screen: categories to look for, similar photos sensitivity, automatic analysis of new photos: done (analysis while charging, help and privacy policy: to do)
 - Persistence: to do (the analysis starts over at every launch)
 
 ## Requirements
@@ -40,6 +40,7 @@ Every screen has a `#Preview`, so you can also view it in the Xcode canvas witho
 Potalo/
 ├── App/
 │   ├── PotaloApp.swift              entry point (@main)
+│   ├── Route.swift                  the screens pushed on top of the Home
 │   └── RootView.swift               picks the screen based on the photo permission
 ├── Features/
 │   ├── Onboarding/
@@ -73,6 +74,11 @@ Potalo/
 │   │       └── BadShotFilter.swift    the segments above the grid
 │   ├── PhotoGroups/
 │   │   └── PhotoGroupsView.swift      groups of photos (Duplicates, Similar Photos), best marked Keep
+│   ├── Settings/
+│   │   ├── SettingsView.swift         settings form
+│   │   └── Models/
+│   │       ├── AnalysisSettings.swift           the user's choices, saved in UserDefaults
+│   │       └── SimilarPhotosSensitivity.swift   low, medium, high
 │   └── Screenshots/
 │       ├── ScreenshotsView.swift      grid of screenshots by month, with selection
 │       └── Models/
